@@ -45,6 +45,10 @@ import {
   type Facets,
 } from "./model";
 
+// The "Último recordatorio" column is hidden for now. The data, the export column and the code stay;
+// set this to true to bring it back.
+const SHOW_REMINDER_COLUMN = false;
+
 const hotelOptions = [...hotels].sort((a, b) => a.name.localeCompare(b.name, "es"));
 
 // A color per hotel, used for the pill in the table and the dot in the Hotel filter.
@@ -448,6 +452,7 @@ export function AdminDesk({
 
         <DeskWidgets
           desk={desk}
+          shown={visible}
           facets={facets}
           onToggle={toggleFacet}
           onSet={(patch) => setFacets((current) => ({ ...current, ...patch }))}
@@ -471,7 +476,7 @@ export function AdminDesk({
                   {readOnly ? null : <th className="admin-icon-col">Email</th>}
                   <th className="admin-icon-col">WhatsApp</th>
                   <th>Invitación</th>
-                  <th>Último recordatorio</th>
+                  {SHOW_REMINDER_COLUMN ? <th>Último recordatorio</th> : null}
                   <th className="admin-hotel-col">Hotel</th>
                   <th className="is-reply">Respuesta</th>
                   <th className="is-reply">Plan</th>
@@ -564,12 +569,14 @@ function NavIcon({ name }: { name: "guests" | "replies" | "gifts" | "tours" | "t
 
 function DeskWidgets({
   desk,
+  shown,
   facets,
   onToggle,
   onSet,
   onClear,
 }: {
   desk: ReturnType<typeof buildDesk>;
+  shown: ReturnType<typeof buildDesk>;
   facets: Facets;
   onToggle: (id: FacetId, value: string) => void;
   onSet: (patch: Partial<Facets>) => void;
@@ -678,7 +685,7 @@ function DeskWidgets({
         ]}
       />
 
-      <FiltersCard facets={facets} onToggle={onToggle} onClear={onClear} />
+      <FiltersCard facets={facets} shown={shown} onToggle={onToggle} onClear={onClear} />
     </section>
   );
 }
@@ -877,8 +884,11 @@ function Donut({
   const [left, right] = group.rows;
   const sideOn = facets[group.facet];
   const replyOn = facets.reply;
+  const filtered = sideOn.length > 0 || replyOn.length > 0;
+  // A slice or count is lit when it matches what is filtered: its grouping (or no grouping chosen)
+  // and its reply (or no reply chosen). So choosing only "vienen" lights Fer + vienen and Maru + vienen.
   const isOn = (rowId: string, reply: "coming" | "waiting") =>
-    sideOn.includes(rowId) && (replyOn.length === 0 || replyOn.includes(reply));
+    filtered && (sideOn.length === 0 || sideOn.includes(rowId)) && (replyOn.length === 0 || replyOn.includes(reply));
   const colorOf = (rowId: string, reply: "coming" | "waiting") => {
     const base = DONUT_COLORS[rowId] ?? "#a1a1aa";
     return reply === "waiting" ? mixHex(base, "#ffffff", 0.45) : base;
@@ -902,43 +912,57 @@ function Donut({
       on: isOn(row.id, reply),
     }))
     .filter((part) => part.heads > 0);
-  const alone = (part: { rowId: string; reply: string; on: boolean }) =>
-    sideOn.length === 1 && replyOn.length === 1 && part.on;
+  // Clicking a count picks that grouping and that reply together; clicking it again clears both.
+  const pick = (rowId: string, reply: "coming" | "waiting") => {
+    const alone = sideOn.length === 1 && sideOn[0] === rowId && replyOn.length === 1 && replyOn[0] === reply;
+    onSet(alone ? { [group.facet]: [], reply: [] } : { [group.facet]: [rowId], reply: [reply] });
+  };
   const select = (key: string) => {
     const part = parts.find((item) => item.key === key);
-    if (!part) return;
-    onSet(alone(part) ? { [group.facet]: [], reply: [] } : { [group.facet]: [part.rowId], reply: [part.reply] });
+    if (part) pick(part.rowId, part.reply);
   };
   const sideKey = (row: DonutRow) => {
-    const on = sideOn.includes(row.id);
     const color = DONUT_COLORS[row.id];
+    const iconOn = sideOn.includes(row.id);
+    const count = (reply: "coming" | "waiting") => {
+      const on = isOn(row.id, reply);
+      const label = reply === "coming" ? "vienen" : "sin respuesta";
+      return (
+        <button
+          type="button"
+          className={`admin-donut-btn admin-donut-count${reply === "waiting" ? " is-wait" : ""}${on ? " is-on" : ""}${filtered && !on ? " is-dim" : ""}`}
+          style={{ color: reply === "waiting" ? mixHex(color, "#ffffff", 0.45) : color }}
+          aria-pressed={on}
+          title={`${row.label} · ${label}`}
+          aria-label={`${row.label}, ${label}: ${formatHeads(row[reply])}. Filtrar la lista`}
+          onClick={() => pick(row.id, reply)}
+        >
+          <StatusIcon kind={reply === "coming" ? "check" : "clock"} />
+          <Heads count={row[reply]} />
+        </button>
+      );
+    };
     return (
-      <button
-        key={row.id}
-        type="button"
-        className={`admin-donut-key${on ? " is-on" : ""}`}
-        style={{ color }}
-        aria-pressed={on}
-        title={row.label}
-        aria-label={`${row.label}: ${formatHeads(row.coming)} vienen, ${formatHeads(row.waiting)} sin respuesta. Filtrar la lista`}
-        onClick={() => onToggle(group.facet, row.id)}
-      >
-        <PersonIcon kind={DONUT_ICON[row.id]} />
-        <span className="admin-donut-count" title="Vienen">
-          <StatusIcon kind="check" />
-          <Heads count={row.coming} />
-        </span>
-        <span className="admin-donut-count is-wait" style={{ color: mixHex(color, "#ffffff", 0.45) }} title="Sin respuesta">
-          <StatusIcon kind="clock" />
-          <Heads count={row.waiting} />
-        </span>
-      </button>
+      <div key={row.id} className="admin-donut-key" role="group" aria-label={row.label} style={{ color }}>
+        <button
+          type="button"
+          className={`admin-donut-btn${iconOn ? " is-on" : ""}${sideOn.length > 0 && !iconOn ? " is-dim" : ""}`}
+          aria-pressed={iconOn}
+          title={row.label}
+          aria-label={`${row.label}: ${formatHeads(row.coming)} vienen, ${formatHeads(row.waiting)} sin respuesta. Filtrar la lista`}
+          onClick={() => onToggle(group.facet, row.id)}
+        >
+          <PersonIcon kind={DONUT_ICON[row.id]} />
+        </button>
+        {count("coming")}
+        {count("waiting")}
+      </div>
     );
   };
   return (
     <section className="admin-donut-group" aria-label={group.title}>
       {sideKey(left)}
-      <Ring title={group.title} parts={parts} filtered={sideOn.length > 0 || replyOn.length > 0} onSelect={select} />
+      <Ring title={group.title} parts={parts} filtered={filtered} onSelect={select} />
       {sideKey(right)}
     </section>
   );
@@ -1113,10 +1137,13 @@ function FilterMenu({
 // The filters card: four dropdowns in one row, and the chosen answers shown below as tags you can remove.
 function FiltersCard({
   facets,
+  shown,
   onToggle,
   onClear,
 }: {
   facets: Facets;
+  /** What the list shows right now (filters and search together). */
+  shown: ReturnType<typeof buildDesk>;
   onToggle: (id: FacetId, value: string) => void;
   onClear: () => void;
 }) {
@@ -1128,6 +1155,15 @@ function FiltersCard({
     <article className="admin-widget admin-filter-card" aria-label="Filtros de la lista">
       <header>
         <span>Filtros</span>
+        {active ? (
+          <span className="admin-filter-result" role="status" aria-live="polite">
+            <Heads count={memberHeadcount(shown)} />
+            <span>personas</span>
+            <i aria-hidden="true">·</i>
+            <b>{shown.length}</b>
+            <span>{shown.length === 1 ? "invitación" : "invitaciones"}</span>
+          </span>
+        ) : null}
         {active ? (
           <button type="button" className="admin-filter-clear" onClick={onClear}>
             Limpiar ({active})
@@ -1200,7 +1236,7 @@ function HouseholdRows({
   const { household } = row;
   const guests = deskGuests(row);
   const span = guests.length;
-  const columns = 14 - (readOnly ? 2 : 0) + TOUR_COLUMNS.length + ACTIVITY_COLUMNS.length;
+  const columns = 14 - (readOnly ? 2 : 0) - (SHOW_REMINDER_COLUMN ? 0 : 1) + TOUR_COLUMNS.length + ACTIVITY_COLUMNS.length;
   const coming = Boolean(row.rsvp?.attending);
   const plan = coming ? planLabel(row.rsvp?.people ?? []) : "—";
   const bus = coming ? busLabel(row.rsvp?.people ?? []) : "—";
@@ -1268,6 +1304,7 @@ function HouseholdRows({
                       <span />
                     </button>
                   </td>
+                  {SHOW_REMINDER_COLUMN ? (
                   <td className="admin-span admin-reminder" rowSpan={span}>
                     {row.reply === "declined" ? (
                       // They already said they are not coming: nobody needs to chase them.
@@ -1281,6 +1318,7 @@ function HouseholdRows({
                       />
                     )}
                   </td>
+                  ) : null}
                   <td className="admin-span admin-hotel-col" rowSpan={span}>
                     <span
                       className="admin-hotel-fit"

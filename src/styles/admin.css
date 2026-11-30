@@ -2081,25 +2081,35 @@ span.admin-sticker {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 5px;
+  gap: 2px;
   min-width: 0;
-  padding: 6px 2px;
+}
+
+.admin-donut-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 5px;
   border: 0;
   border-radius: 8px;
   background: transparent;
+  color: inherit;
   font: inherit;
   cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
-.admin-desk .admin-donut-key:hover,
-.admin-desk .admin-donut-key.is-on {
-  background: #f4f4f5;
+.admin-desk .admin-donut-btn:hover,
+.admin-desk .admin-donut-btn.is-on {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+.admin-donut-btn.is-dim {
+  opacity: 0.4;
 }
 
 .admin-donut-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
   font-size: 13px;
   line-height: 1.2;
 }
@@ -2379,7 +2389,7 @@ span.admin-sticker {
   --ring: clamp(46px, 17cqw, 80px);
 }
 
-.admin-donuts .admin-donut-key > svg {
+.admin-donuts .admin-donut-key > .admin-donut-btn:first-child svg {
   width: clamp(18px, 6.4cqw, 26px);
   height: auto;
 }
@@ -2713,4 +2723,35 @@ span.admin-sticker {
 
 .admin-nav-toggle {
   border: 1px solid #3f3f46;
+}
+
+.admin-filter-result {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #52525b;
+  white-space: nowrap;
+}
+
+.admin-filter-result b {
+  font-weight: 700;
+}
+
+.admin-filter-result > b:first-child,
+.admin-filter-result .admin-heads-baby {
+  color: var(--ad-ink);
+}
+
+.admin-filter-result > b:first-child {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.admin-filter-result i {
+  color: #a1a1aa;
+  font-style: normal;
 }
