@@ -582,12 +582,10 @@ function DeskWidgets({
   const sides: DonutRow[] = [
     rowOf((row) => row.household.side === "fer", "fer", "Fer"),
     rowOf((row) => row.household.side === "maru", "maru", "Maru"),
-    rowOf((row) => !row.household.side, "none", "Sin lista"),
   ];
   const kinds: DonutRow[] = [
     rowOf((row) => row.household.kind === "familia", "familia", "Familia"),
     rowOf((row) => row.household.kind === "amigos", "amigos", "Amigos"),
-    rowOf((row) => !row.household.kind, "none", "Sin tipo"),
   ];
 
   return (
@@ -668,7 +666,6 @@ type DonutRow = { id: string; label: string; coming: Headcount; waiting: Headcou
 type DonutGroup = {
   title: string;
   facet: "side" | "kind";
-  /** The last row, with id "none", holds people who are not assigned; it only shows when it has someone. */
   rows: DonutRow[];
 };
 
@@ -777,7 +774,6 @@ function Donut({
       </div>
       <div className="admin-donut-keys">
         {group.rows
-          .filter((row) => row.id !== "none" || headsOf(row.coming) + headsOf(row.waiting) > 0)
           .map((row) => {
             const on = sideOn.includes(row.id);
             return (
@@ -785,7 +781,7 @@ function Donut({
                 key={row.id}
                 type="button"
                 className={`admin-donut-key${on ? " is-on" : ""}`}
-                style={{ color: row.id === "none" ? "#8e8e96" : DONUT_COLORS[row.id] }}
+                style={{ color: DONUT_COLORS[row.id] }}
                 aria-pressed={on}
                 aria-label={`${row.label}: ${formatHeads(row.coming)} vienen, ${formatHeads(row.waiting)} sin respuesta. Filtrar la lista`}
                 onClick={() => onToggle(group.facet, row.id)}
