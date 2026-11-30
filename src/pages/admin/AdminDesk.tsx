@@ -742,17 +742,23 @@ function Donut({
   onToggle: (id: FacetId, value: string) => void;
 }) {
   const [hover, setHover] = useState<string | null>(null);
-  const parts: DonutPart[] = group.rows
-    .flatMap((row) =>
-      (["coming", "waiting"] as const).map((reply) => ({
-        key: `${row.id}:${reply}`,
-        rowId: row.id,
-        reply,
-        label: `${row.label} · ${reply === "coming" ? "vienen" : "sin respuesta"}`,
-        count: row[reply],
-        heads: headsOf(row[reply]),
-      })),
-    )
+  // Drawn clockwise from 12 o'clock, so the second grouping takes the right half and the first one
+  // the left half, matching the icon columns on either side. The "vienen" slices meet at the top.
+  const [left, right] = group.rows;
+  const parts: DonutPart[] = ([
+    [right, "coming"],
+    [right, "waiting"],
+    [left, "waiting"],
+    [left, "coming"],
+  ] as const)
+    .map(([row, reply]) => ({
+      key: `${row.id}:${reply}`,
+      rowId: row.id,
+      reply,
+      label: `${row.label} · ${reply === "coming" ? "vienen" : "sin respuesta"}`,
+      count: row[reply],
+      heads: headsOf(row[reply]),
+    }))
     .filter((part) => part.heads > 0);
   const total = parts.reduce((sum, part) => sum + part.heads, 0);
   const people = parts.reduce((sum, part) => sum + part.count.people, 0);
