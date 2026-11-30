@@ -814,6 +814,9 @@ function DonutsWidget({
 }) {
   return (
     <article className="admin-widget admin-donuts">
+      <header>
+        <span>Cuenta actual</span>
+      </header>
       {groups.map((group) => (
         <Donut key={group.title} group={group} facets={facets} onSet={onSet} onToggle={onToggle} />
       ))}

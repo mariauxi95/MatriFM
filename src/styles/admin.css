@@ -2064,6 +2064,10 @@ span.admin-sticker {
   align-content: start;
 }
 
+.admin-donuts > header {
+  grid-column: 1 / -1;
+}
+
 .admin-donut-group {
   display: flex;
   flex-direction: column;
@@ -2082,10 +2086,10 @@ span.admin-sticker {
 
 .admin-donut-key {
   display: grid;
-  grid-template-columns: 3.4em 4.6em 3.4em;
+  grid-template-columns: 2.4em 4.2em 2.4em;
   align-items: baseline;
-  gap: 6px;
-  padding: 2px 6px;
+  gap: 4px;
+  padding: 2px 4px;
   border: 0;
   border-radius: 6px;
   background: transparent;
