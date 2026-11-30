@@ -19,6 +19,7 @@ import {
   deskGuests,
   EXPORT_HEADERS,
   ageHeadcount,
+  type Headcount,
   formatAgeHeads,
   formatHeads,
   giftLabel,
@@ -287,7 +288,7 @@ export function AdminDesk({
           title="Invitados"
           onClick={() => setTab("guests")}
         >
-          <span className="admin-nav-mark" aria-hidden="true">I</span>
+          <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="guests" /></span>
           <span className="admin-nav-text">Invitados</span>
         </button>
         <button
@@ -297,7 +298,7 @@ export function AdminDesk({
           title="Respuestas"
           onClick={() => setTab("replies")}
         >
-          <span className="admin-nav-mark" aria-hidden="true">R</span>
+          <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="replies" /></span>
           <span className="admin-nav-text">Respuestas</span>
         </button>
         {readOnly ? null : (
@@ -308,7 +309,7 @@ export function AdminDesk({
           title="Regalos"
             onClick={() => setTab("gifts")}
           >
-            <span className="admin-nav-mark" aria-hidden="true">G</span>
+            <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="gifts" /></span>
             <span className="admin-nav-text">Regalos</span>
           </button>
         )}
@@ -319,7 +320,7 @@ export function AdminDesk({
           title="Tours"
           onClick={() => setTab("tours")}
         >
-          <span className="admin-nav-mark" aria-hidden="true">T</span>
+          <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="tours" /></span>
           <span className="admin-nav-text">Tours</span>
         </button>
         {readOnly ? null : (
@@ -330,7 +331,7 @@ export function AdminDesk({
           title="Transferencias"
             onClick={() => setTab("transfers")}
           >
-            <span className="admin-nav-mark" aria-hidden="true">$</span>
+            <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="transfers" /></span>
             <span className="admin-nav-text">Transferencias</span>
           </button>
         )}
@@ -341,11 +342,11 @@ export function AdminDesk({
             onClick={onPreview}
             title={onPreview ? "Vista previa de la invitación" : "Ver invitación"}
           >
-            <span className="admin-nav-mark" aria-hidden="true">↗</span>
+            <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="invite" /></span>
             <span className="admin-nav-text">{onPreview ? "Vista previa de la invitación" : "Ver invitación"}</span>
           </Link>
           <button className="admin-btn admin-btn-ghost" type="button" onClick={onSignOut} title="Salir">
-            <span className="admin-nav-mark" aria-hidden="true">⎋</span>
+            <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="exit" /></span>
             <span className="admin-nav-text">Salir</span>
           </button>
         </div>
@@ -427,7 +428,13 @@ export function AdminDesk({
         </header>
         {reminderError ? <p className="admin-error">{reminderError}</p> : null}
 
-        <DeskWidgets desk={desk} facets={facets} onToggle={toggleFacet} onClear={() => setFacets(NO_FACETS)} />
+        <DeskWidgets
+          desk={desk}
+          facets={facets}
+          onToggle={toggleFacet}
+          onSet={(patch) => setFacets((current) => ({ ...current, ...patch }))}
+          onClear={() => setFacets(NO_FACETS)}
+        />
         <div className="admin-desk-body">
           <div className="admin-sheet">
             <table>
@@ -520,15 +527,34 @@ export function AdminDesk({
   );
 }
 
+function NavIcon({ name }: { name: "guests" | "replies" | "gifts" | "tours" | "transfers" | "invite" | "exit" }) {
+  const paths: Record<typeof name, string> = {
+    guests: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM20 20v-1.5a3.5 3.5 0 0 0-2.6-3.4M14.8 4.8a3.2 3.2 0 0 1 0 6.1",
+    replies: "M4 5.5h16v10H9.5L5 19.5v-4H4ZM8.5 10.5l2.2 2.2 4.3-4.4",
+    gifts: "M4 10h16v10H4ZM3 6.5h18V10H3ZM12 6.5V20M12 6.5C10.5 3.5 7 3.8 7.6 6.2M12 6.5c1.5-3 5-2.7 4.4-.3",
+    tours: "M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0C5.5 15.4 12 21 12 21ZM12 12.3a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z",
+    transfers: "M4 8h14l-3.5-3.5M20 16H6l3.5 3.5",
+    invite: "M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9",
+    exit: "M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10",
+  };
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
 function DeskWidgets({
   desk,
   facets,
   onToggle,
+  onSet,
   onClear,
 }: {
   desk: ReturnType<typeof buildDesk>;
   facets: Facets;
   onToggle: (id: FacetId, value: string) => void;
+  onSet: (patch: Partial<Facets>) => void;
   onClear: () => void;
 }) {
   const everyone = memberHeadcount(desk);
@@ -545,28 +571,24 @@ function DeskWidgets({
     label,
     count: memberHeadcount(desk, (row) => row.reply === id),
   }));
-  const sides = (
-    [
-      ["maru", "Maru"],
-      ["fer", "Fer"],
-    ] as const
-  ).map(([id, label]) => ({
+  // For each person-grouping: who is coming and who has not answered. People who declined drop
+  // out, so the donut shrinks with every cancellation until it is the exact guest count.
+  const rowOf = (test: (row: (typeof desk)[number]) => boolean, id: string, label: string): DonutRow => ({
     id,
     label,
-    count: memberHeadcount(desk, (row) => row.household.side === id),
-  }));
-  const kinds = (
-    [
-      ["familia", "Familia"],
-      ["amigos", "Amigos"],
-    ] as const
-  ).map(([id, label]) => ({
-    id,
-    label,
-    count: memberHeadcount(desk, (row) => row.household.kind === id),
-  }));
-  const noSide = memberHeadcount(desk, (row) => !row.household.side);
-  const noKind = memberHeadcount(desk, (row) => !row.household.kind);
+    coming: memberHeadcount(desk, (row) => test(row) && row.reply === "coming"),
+    waiting: memberHeadcount(desk, (row) => test(row) && row.reply === "waiting"),
+  });
+  const sides: DonutRow[] = [
+    rowOf((row) => row.household.side === "fer", "fer", "Fer"),
+    rowOf((row) => row.household.side === "maru", "maru", "Maru"),
+    rowOf((row) => !row.household.side, "none", "Sin lista"),
+  ];
+  const kinds: DonutRow[] = [
+    rowOf((row) => row.household.kind === "familia", "familia", "Familia"),
+    rowOf((row) => row.household.kind === "amigos", "amigos", "Amigos"),
+    rowOf((row) => !row.household.kind, "none", "Sin tipo"),
+  ];
 
   return (
     <section className="admin-widgets" aria-label="Resumen y filtros">
@@ -620,10 +642,10 @@ function DeskWidgets({
 
       <DonutsWidget
         facets={facets}
-        onToggle={onToggle}
+        onSet={onSet}
         groups={[
-          { title: "Lista", facet: "side", rows: sides, rest: { id: "none", label: "Sin lista", count: noSide } },
-          { title: "Tipo", facet: "kind", rows: kinds, rest: { id: "none", label: "Sin tipo", count: noKind } },
+          { title: "Lista", facet: "side", rows: sides },
+          { title: "Tipo", facet: "kind", rows: kinds },
         ]}
       />
 
@@ -640,38 +662,117 @@ const DONUT_COLORS: Record<string, string> = {
   none: "#d4d4d8",
 };
 
-type DonutRow = { id: string; label: string; count: ReturnType<typeof memberHeadcount> };
+type DonutRow = { id: string; label: string; coming: Headcount; waiting: Headcount };
 
 type DonutGroup = {
   title: string;
   facet: "side" | "kind";
+  /** The last row, with id "none", holds people who are not assigned; it only shows when it has someone. */
   rows: DonutRow[];
-  /** People not assigned to any of the rows, so the donut adds up to the overall total. */
-  rest: DonutRow;
 };
 
-// One donut. There is no legend: pointing at (or tabbing to) a slice shows its name and count in the
-// middle, and clicking a slice filters the list by it, like the bar in the Respuesta card.
+type DonutPart = { key: string; rowId: string; reply: "coming" | "waiting"; label: string; count: Headcount; heads: number };
+
+function mixHex(color: string, into: string, amount: number) {
+  const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  return `#${[1, 3, 5].map((at) => Math.round(channel(color, at) * (1 - amount) + channel(into, at) * amount).toString(16).padStart(2, "0")).join("")}`;
+}
+
+const DONUT_ICON: Record<string, "groom" | "bride" | "family" | "friends"> = {
+  fer: "groom",
+  maru: "bride",
+  familia: "family",
+  amigos: "friends",
+};
+
+function PersonIcon({ kind }: { kind: "groom" | "bride" | "family" | "friends" }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...common}>
+      {kind === "groom" ? (
+        <>
+          <circle cx="12" cy="6.5" r="3" />
+          <path d="M5.5 21v-3.5A4.5 4.5 0 0 1 10 13h4a4.5 4.5 0 0 1 4.5 4.5V21" />
+          <path d="M12 15.4 9.6 14v2.8ZM12 15.4l2.4-1.4v2.8Z" />
+        </>
+      ) : kind === "bride" ? (
+        <>
+          <circle cx="12" cy="8" r="2.4" />
+          <path d="M6.8 13C5.6 7.6 8 3 12 3s6.4 4.6 5.2 10" />
+          <path d="M10 11.2 6.4 21h11.2L14 11.2" />
+        </>
+      ) : kind === "family" ? (
+        <>
+          <circle cx="8" cy="6" r="2.4" />
+          <circle cx="16.5" cy="6" r="2.4" />
+          <circle cx="12.2" cy="13.4" r="1.9" />
+          <path d="M3.6 20v-3a3.6 3.6 0 0 1 3.6-3.6h1.6M20.4 20v-3a3.6 3.6 0 0 0-3.6-3.6h-1.6M9.6 21v-2.6a2.6 2.6 0 0 1 5.2 0V21" />
+        </>
+      ) : (
+        <>
+          <circle cx="8.2" cy="7" r="2.8" />
+          <circle cx="15.8" cy="7" r="2.8" />
+          <path d="M3 20v-2.5A4 4 0 0 1 7 13.5h2.4M21 20v-2.5a4 4 0 0 0-4-4h-2.4M9.4 13.5 12 16l2.6-2.5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// One donut. Each person-grouping (Fer / Maru, or Familia / Amigos) has two slices: those who are
+// coming, in full color, and those who have not answered, greyed out. The total in the middle is
+// everyone who is coming or still undecided, so it falls as people cancel. There is no legend:
+// pointing at (or tabbing to) a slice shows its name and count in the middle, and clicking it
+// filters the list by that grouping and reply, like the bar in the Respuesta card.
 function Donut({
   group,
-  selected,
-  onToggle,
+  facets,
+  onSet,
 }: {
   group: DonutGroup;
-  selected: string[];
-  onToggle: (id: string) => void;
+  facets: Facets;
+  onSet: (patch: Partial<Facets>) => void;
 }) {
   const [hover, setHover] = useState<string | null>(null);
-  const parts = [...group.rows, group.rest].map((row) => ({ ...row, heads: headsOf(row.count) })).filter((part) => part.heads > 0);
+  const parts: DonutPart[] = group.rows
+    .flatMap((row) =>
+      (["coming", "waiting"] as const).map((reply) => ({
+        key: `${row.id}:${reply}`,
+        rowId: row.id,
+        reply,
+        label: `${row.label} · ${reply === "coming" ? "vienen" : "sin respuesta"}`,
+        count: row[reply],
+        heads: headsOf(row[reply]),
+      })),
+    )
+    .filter((part) => part.heads > 0);
   const total = parts.reduce((sum, part) => sum + part.heads, 0);
   const people = parts.reduce((sum, part) => sum + part.count.people, 0);
   const babies = parts.reduce((sum, part) => sum + part.count.babies, 0);
-  const focus = parts.find((part) => part.id === hover) ?? null;
-  const filtered = parts.some((part) => selected.includes(part.id));
+  const focus = parts.find((part) => part.key === hover) ?? null;
+  const sideOn = facets[group.facet];
+  const replyOn = facets.reply;
+  const filtered = sideOn.length > 0 || replyOn.length > 0;
+  const isOn = (part: DonutPart) => sideOn.includes(part.rowId) && (replyOn.length === 0 || replyOn.includes(part.reply));
+  const alone = (part: DonutPart) => sideOn.length === 1 && replyOn.length === 1 && isOn(part);
+  const select = (part: DonutPart) =>
+    onSet(alone(part) ? { [group.facet]: [], reply: [] } : { [group.facet]: [part.rowId], reply: [part.reply] });
+  const colorOf = (part: DonutPart) => {
+    const base = DONUT_COLORS[part.rowId] ?? "#a1a1aa";
+    return part.reply === "waiting" ? mixHex(base, "#e4e4e7", 0.62) : base;
+  };
   let from = 0;
   return (
     <section className="admin-donut-group" aria-label={group.title}>
-      <h3>{group.title}</h3>
+      <div className="admin-donut-icons">
+        {group.rows
+          .filter((row) => DONUT_ICON[row.id])
+          .map((row) => (
+            <span key={row.id} style={{ color: DONUT_COLORS[row.id] }} title={row.label} role="img" aria-label={row.label}>
+              <PersonIcon kind={DONUT_ICON[row.id]} />
+            </span>
+          ))}
+      </div>
       <div className={`admin-donut${hover ? " has-hover" : ""}`}>
         <svg viewBox="0 0 100 100" role="group" aria-label={`${group.title}: ${parts.map((part) => `${part.label} ${formatHeads(part.count)}`).join(", ")}`}>
           <circle className="admin-donut-track" cx="50" cy="50" r="40" pathLength="100" />
@@ -680,17 +781,17 @@ function Donut({
             const gap = parts.length > 1 ? Math.min(0.8, share / 3) : 0;
             const start = from;
             from += share;
-            const on = selected.includes(part.id);
-            const dim = (filtered && !on) || (hover !== null && hover !== part.id);
+            const on = isOn(part);
+            const dim = (filtered && !on) || (hover !== null && hover !== part.key);
             return (
               <circle
-                key={part.id}
+                key={part.key}
                 className={`admin-donut-slice${on ? " is-on" : ""}${dim ? " is-dim" : ""}`}
                 cx="50"
                 cy="50"
                 r="40"
                 pathLength="100"
-                stroke={DONUT_COLORS[part.id] ?? "#a1a1aa"}
+                stroke={colorOf(part)}
                 strokeDasharray={`${Math.max(share - gap, 0.1)} ${100 - Math.max(share - gap, 0.1)}`}
                 strokeDashoffset={-(start + gap / 2)}
                 transform="rotate(-90 50 50)"
@@ -698,15 +799,15 @@ function Donut({
                 tabIndex={0}
                 aria-pressed={on}
                 aria-label={`${part.label}: ${formatHeads(part.count)}. Filtrar la lista`}
-                onMouseEnter={() => setHover(part.id)}
+                onMouseEnter={() => setHover(part.key)}
                 onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(part.id)}
+                onFocus={() => setHover(part.key)}
                 onBlur={() => setHover(null)}
-                onClick={() => onToggle(part.id)}
+                onClick={() => select(part)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
-                    onToggle(part.id);
+                    select(part);
                   }
                 }}
               >
@@ -721,6 +822,21 @@ function Donut({
           {(focus ? focus.count.babies : babies) ? <small>+{focus ? focus.count.babies : babies}</small> : null}
         </span>
       </div>
+      <div className="admin-donut-keys">
+        {group.rows
+          .filter((row) => row.id !== "none" || headsOf(row.coming) + headsOf(row.waiting) > 0)
+          .map((row) => (
+            <span
+              key={row.id}
+              className="admin-donut-key"
+              aria-label={`${row.label}: ${formatHeads(row.coming)} vienen, ${formatHeads(row.waiting)} sin respuesta`}
+            >
+              <b>{formatHeads(row.coming)}</b>
+              <span>{row.label}</span>
+              <b className="is-wait">{formatHeads(row.waiting)}</b>
+            </span>
+          ))}
+      </div>
     </section>
   );
 }
@@ -728,16 +844,16 @@ function Donut({
 function DonutsWidget({
   groups,
   facets,
-  onToggle,
+  onSet,
 }: {
   groups: DonutGroup[];
   facets: Facets;
-  onToggle: (id: FacetId, value: string) => void;
+  onSet: (patch: Partial<Facets>) => void;
 }) {
   return (
     <article className="admin-widget admin-donuts">
       {groups.map((group) => (
-        <Donut key={group.title} group={group} selected={facets[group.facet]} onToggle={(id) => onToggle(group.facet, id)} />
+        <Donut key={group.title} group={group} facets={facets} onSet={onSet} />
       ))}
     </article>
   );
