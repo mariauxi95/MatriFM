@@ -119,7 +119,7 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
     <article
       id={`hotel-${hotel.id}`}
       data-hotel-id={hotel.id}
-      className={`stay-card${hotel.featured ? " is-featured" : ""}`}
+      className={`stay-card${hotel.featured ? " is-featured" : ""}${hotel.soldOut ? " is-soldout" : ""}`}
     >
       <div className="stay-card-media">
         <img
@@ -129,7 +129,11 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
             setFailed(true);
           }}
         />
-        {badge ? <span className="stay-badge">{badge}</span> : null}
+        {hotel.soldOut ? (
+          <span className="stay-badge is-soldout">{t("staySoldOut")}</span>
+        ) : badge ? (
+          <span className="stay-badge">{badge}</span>
+        ) : null}
       </div>
       <div className="stay-card-body">
         <h3>{hotel.name}</h3>
@@ -141,6 +145,7 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
         ) : note ? (
           <p className="stay-note">{note}</p>
         ) : null}
+        {hotel.soldOut ? <p className="stay-note stay-soldout-note">{t("staySoldOutNote")}</p> : null}
         {hotel.featured ? (
           <div className="stay-featured-actions">
             <a
@@ -161,7 +166,7 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
           <div className="stay-reserve-pills">
             {hotel.bookingUrl ? (
               <a
-                className="pill stay-reserve-pill"
+                className={`pill stay-reserve-pill${hotel.soldOut ? " is-outline" : ""}`}
                 href={bookingSearchUrl(hotel.bookingUrl)}
                 target="_blank"
                 rel="noreferrer"
@@ -169,7 +174,7 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
                 {t("stayBookBooking")}
               </a>
             ) : null}
-            {hotel.websiteUrl ? (
+            {hotel.websiteUrl && !hotel.soldOut ? (
               <a className="pill-link stay-reserve-pill" href={hotel.websiteUrl} target="_blank" rel="noreferrer">
                 {t("stayBookWeb")}
               </a>
