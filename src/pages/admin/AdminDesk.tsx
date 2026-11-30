@@ -1353,8 +1353,16 @@ function HouseholdRows({
               ) : null}
               {index === 0 ? (
                 <>
-                  <td className="admin-span is-reply" rowSpan={span}>
-                    {replyLabel(row.reply)}
+                  <td className="admin-span is-reply admin-reply-cell" rowSpan={span}>
+                    <span
+                      className={`admin-reply-icon is-${row.reply}`}
+                      style={{ color: row.reply === "waiting" ? "#8b8b94" : REPLY_COLORS[row.reply] }}
+                      role="img"
+                      aria-label={replyLabel(row.reply)}
+                      title={replyLabel(row.reply)}
+                    >
+                      <StatusIcon kind={row.reply === "coming" ? "check" : row.reply === "waiting" ? "clock" : "x"} />
+                    </span>
                   </td>
                   <td className="admin-span is-reply" rowSpan={span}>
                     {plan}

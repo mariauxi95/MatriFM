@@ -2776,3 +2776,23 @@ span.admin-sticker {
 .admin-reply-body {
   gap: 8px;
 }
+
+.admin-reply-cell {
+  text-align: center;
+}
+
+.admin-reply-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.admin-reply-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.2;
+}
