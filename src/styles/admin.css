@@ -163,7 +163,7 @@ a.admin-btn {
 
 .admin-widgets {
   display: grid;
-  grid-template-columns: minmax(240px, 1.6fr) minmax(170px, 1fr) minmax(170px, 1fr) 128px 128px;
+  grid-template-columns: minmax(300px, 1.5fr) minmax(380px, 1.5fr);
   gap: 10px;
   padding: 14px 20px 8px;
 }
@@ -294,8 +294,7 @@ button.admin-widget {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
-  flex-basis: 100%;
-  padding-left: 14px;
+  flex: 1 1 auto;
 }
 
 .admin-age-split span {
@@ -1944,4 +1943,193 @@ span.admin-sticker {
 .admin-reminder-by {
   color: var(--ad-muted);
   font-size: 12px;
+}
+
+.admin-age-eq {
+  color: var(--ad-muted);
+}
+
+/* Lista and Tipo as two donuts in one card */
+.admin-donuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 18px;
+  align-content: start;
+}
+
+.admin-donut-group h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ad-ink);
+}
+
+.admin-donut-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.admin-donut {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 88px;
+}
+
+.admin-donut-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+}
+
+.admin-donut-total {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.admin-donut-total b {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ad-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-donut-total small {
+  color: var(--ad-muted);
+  font-size: 11px;
+}
+
+.admin-donut-legend {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-donut-legend button,
+.admin-donut-rest {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 3px 6px;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-donut-legend button {
+  cursor: pointer;
+}
+
+.admin-donut-legend button.is-on {
+  border-color: #18181b;
+}
+
+.admin-donut-legend i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+}
+
+.admin-donut-rest i {
+  background: #e4e4e7;
+}
+
+.admin-donut-rest {
+  color: var(--ad-muted);
+}
+
+.admin-donut-legend b {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--ad-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 860px) {
+  .admin-donuts {
+    grid-column: auto;
+  }
+}
+
+/* Combinable filters under the stats */
+.admin-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 8px 20px 12px;
+}
+
+.admin-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-filter-label {
+  color: var(--ad-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.admin-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-chip:hover {
+  border-color: #a1a1aa;
+}
+
+.admin-chip.is-on {
+  border-color: #18181b;
+  background: #18181b;
+  color: #fff;
+}
+
+.admin-filter-clear {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ad-muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.admin-filter-clear:hover {
+  color: var(--ad-ink);
 }

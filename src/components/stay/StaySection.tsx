@@ -130,7 +130,7 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
           }}
         />
         {hotel.soldOut ? (
-          <span className="stay-badge is-soldout">{t("staySoldOut")}</span>
+          <span className="stay-ribbon">{t("staySoldOut")}</span>
         ) : badge ? (
           <span className="stay-badge">{badge}</span>
         ) : null}
