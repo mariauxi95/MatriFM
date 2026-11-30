@@ -2072,43 +2072,51 @@ span.admin-sticker {
   min-width: 0;
 }
 
-.admin-donut-icons {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  min-height: 26px;
-}
-
-.admin-donut-icons > span {
-  display: inline-flex;
-}
-
 .admin-donut-keys {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px 12px;
-  font-size: 12px;
+  display: grid;
+  justify-items: stretch;
+  gap: 2px;
+  font-size: 12.5px;
   line-height: 1.3;
-  color: var(--ad-muted);
 }
 
 .admin-donut-key {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 3.4em 4.6em 3.4em;
   align-items: baseline;
-  gap: 4px;
+  gap: 6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
   white-space: nowrap;
 }
 
+.admin-desk .admin-donut-key:hover,
+.admin-desk .admin-donut-key.is-on {
+  background: #f4f4f5;
+}
+
 .admin-donut-key b {
-  color: var(--ad-ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.admin-donut-key b.is-wait {
-  color: #a1a1aa;
+.admin-donut-key .is-in {
+  text-align: right;
+}
+
+.admin-donut-key .is-wait {
+  text-align: left;
   font-weight: 500;
+  opacity: 0.55;
+}
+
+.admin-donut-key-name {
+  text-align: center;
+  font-weight: 600;
 }
 
 .admin-donut {
