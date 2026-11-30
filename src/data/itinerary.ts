@@ -50,7 +50,7 @@ export const itinerary: ItineraryDay[] = [
     dateLabelEn: "Friday, March 19",
     titleEs: "Last Stop Before “I Do”",
     titleEn: "Last Stop Before “I Do”",
-    time: "7:00 p. m.",
+    time: "6:00 p. m.",
     photo: assetUrl("/images/gallery/cita.jpg?v=5"),
     photoPosition: "center 34%",
     dressEs: "Blanco · casual playa",
@@ -100,7 +100,7 @@ export const itinerary: ItineraryDay[] = [
         image: assetUrl("/images/itinerary/beerpong.png"),
       },
       {
-        time: "7:00 p. m.",
+        time: "6:00 p. m.",
         titleEs: "Cena de bienvenida — Last Stop Before “I Do”",
         titleEn: "Welcome dinner — Last Stop Before “I Do”",
         placeEs: "Bar de playa Bohemia",

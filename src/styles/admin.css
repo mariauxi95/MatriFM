@@ -163,7 +163,7 @@ a.admin-btn {
 
 .admin-widgets {
   display: grid;
-  grid-template-columns: minmax(240px, 1.6fr) minmax(170px, 1fr) minmax(170px, 1fr) 128px 128px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
   gap: 10px;
   padding: 14px 20px 8px;
 }
@@ -294,8 +294,7 @@ button.admin-widget {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 8px;
-  flex-basis: 100%;
-  padding-left: 14px;
+  flex: 1 1 auto;
 }
 
 .admin-age-split span {
@@ -1944,4 +1943,275 @@ span.admin-sticker {
 .admin-reminder-by {
   color: var(--ad-muted);
   font-size: 12px;
+}
+
+.admin-age-eq {
+  color: var(--ad-muted);
+}
+
+/* Stats row: Respuesta (25%), Lista and Tipo donuts (25%), Filtros (50%) */
+.admin-donuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  align-content: start;
+}
+
+.admin-donut-group {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
+}
+
+.admin-donut-group h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ad-ink);
+}
+
+.admin-donut {
+  position: relative;
+  width: 76px;
+  height: 76px;
+}
+
+.admin-donut-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+}
+
+.admin-donut-total {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.admin-donut-total b {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ad-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-donut-total small {
+  color: var(--ad-muted);
+  font-size: 11px;
+}
+
+.admin-donut-caption {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.admin-donut-caption li {
+  display: flex;
+  justify-content: flex-start;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-donut-caption b {
+  color: var(--ad-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-donut-caption .is-rest {
+  color: var(--ad-muted);
+  font-weight: 500;
+}
+
+.admin-filter-card header {
+  align-items: center;
+}
+
+.admin-filter-rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-filter-item {
+  position: relative;
+}
+
+
+
+
+.admin-chip {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--ad-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-chip:hover {
+  border-color: #a1a1aa;
+}
+
+.admin-chip.is-on {
+  border-color: #18181b;
+  background: #18181b;
+  color: #fff;
+}
+
+.admin-filter-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ad-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.admin-filter-clear:hover {
+  color: var(--ad-ink);
+}
+
+@media (max-width: 1200px) {
+  .admin-widgets {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .admin-filter-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 860px) {
+  .admin-widgets {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Hotel: a compact button that opens a checklist */
+.admin-chip-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 260px;
+}
+
+.admin-chip-menu span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-filter-pop {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  width: 250px;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.16);
+}
+
+.admin-filter-pop button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-filter-pop button:hover {
+  background: #f4f4f5;
+}
+
+.admin-filter-pop .admin-pop-check {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #a1a1aa;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.admin-filter-pop button.is-on .admin-pop-check {
+  border-color: #18181b;
+  background: #18181b;
+}
+
+.admin-filter-pop button.is-on .admin-pop-check::after {
+  content: "";
+  width: 7px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 1.7px solid #fff;
+  border-bottom: 1.7px solid #fff;
+  transform: rotate(-45deg);
+}
+
+/* What is currently chosen, as tags that can be removed one by one */
+.admin-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.admin-filter-hint {
+  color: var(--ad-muted);
+  font-size: 12px;
+}
+
+.admin-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f1f3;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-filter-tag:hover {
+  background: #e4e4e7;
+  color: var(--ad-ink);
 }

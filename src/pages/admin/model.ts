@@ -12,9 +12,6 @@ import {
 } from "../../lib/sheets";
 import type { Contribution, DietaryNeed, FoodMain, FoodSide, RsvpChild, RsvpPerson } from "../../types";
 
-export type DeskFilter = "all" | "no-email" | "waiting" | "coming" | "declined" | "payments";
-export type SideFilter = "all" | "maru" | "fer";
-export type KindFilter = "all" | "familia" | "amigos";
 
 export type ReplyState = "waiting" | "coming" | "declined";
 
@@ -117,16 +114,6 @@ export function sortName(row: DeskHousehold) {
   return named?.fullName || row.household.displayName;
 }
 
-export function matchesSide(row: DeskHousehold, side: SideFilter) {
-  if (side === "all") return true;
-  return row.household.side === side;
-}
-
-export function matchesKind(row: DeskHousehold, kind: KindFilter) {
-  if (kind === "all") return true;
-  return row.household.kind === kind;
-}
-
 export type Headcount = { people: number; babies: number };
 
 export function memberHeadcount(
@@ -183,13 +170,26 @@ export function formatAgeHeads(count: AgeHeads) {
   return parts.join(" · ");
 }
 
-export function matchesFilter(row: DeskHousehold, filter: DeskFilter) {
-  if (filter === "no-email") return row.missingEmail;
-  if (filter === "waiting") return row.reply === "waiting";
-  if (filter === "coming") return row.reply === "coming";
-  if (filter === "declined") return row.reply === "declined";
-  if (filter === "payments") return row.paymentPending;
-  return true;
+// Combinable filters for the guest list. Choosing several answers inside one group means
+// "any of these" (Vienen or Sin respuesta); different groups must all match (Enviada and Vienen).
+// "Con niños" / "Sin niños" only match invitations that said they are coming.
+export type FacetId = "invite" | "reply" | "kids" | "hotel";
+export type Facets = Record<FacetId, string[]>;
+
+export const NO_FACETS: Facets = { invite: [], reply: [], kids: [], hotel: [] };
+
+export function facetCount(facets: Facets) {
+  return Object.values(facets).reduce((sum, values) => sum + values.length, 0);
+}
+
+export function matchesFacets(row: DeskHousehold, facets: Facets, ctx: { inviteSent: boolean; lodging: string }) {
+  const any = (id: FacetId, test: (value: string) => boolean) => facets[id].length === 0 || facets[id].some(test);
+  return (
+    any("invite", (value) => (value === "sent") === ctx.inviteSent) &&
+    any("reply", (value) => value === row.reply) &&
+    any("kids", (value) => row.reply === "coming" && ((row.rsvp?.children.length ?? 0) > 0) === (value === "yes")) &&
+    any("hotel", (value) => (ctx.lodging || "none") === value)
+  );
 }
 
 export const AGE_OPTIONS: { id: AgeGroup; label: string }[] = [

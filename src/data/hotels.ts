@@ -24,6 +24,8 @@ export type Hotel = {
   /** Booking.com photo gallery. Opens as-is, without rewriting dates. */
   photosUrl?: string;
   featured?: boolean;
+  /** Fully booked for the wedding dates: shows a "Completo" badge and drops the direct-booking link. */
+  soldOut?: boolean;
   capacityNoteEs?: string;
   capacityNoteEn?: string;
   facts?: StayFact[];
@@ -134,6 +136,7 @@ export const hotels: Hotel[] = [
   },
   {
     id: "blue-mango",
+    soldOut: true,
     name: "Agua Salá / Blue Mango Beach",
     images: [
       "https://cf.bstatic.com/xdata/images/hotel/max1024x768/867955838.jpg?k=869fe5901a36a5caff4617e851e28915112a7e77451aaa336370528d783636e4&o=",

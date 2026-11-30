@@ -6609,3 +6609,52 @@ td {
 .preview-toast[hidden] {
   display: none;
 }
+
+/* Fully booked hotel: a diagonal sash across the photo corner, a softer photo, and a white Booking button with a green border */
+.stay-ribbon {
+  position: absolute;
+  z-index: 3;
+  top: 46px;
+  left: -86px;
+  width: 300px;
+  padding: 0.45rem 0;
+  transform: rotate(-45deg);
+  background: #c0392b;
+  border-top: 1.5px dashed rgba(255, 255, 255, 0.75);
+  border-bottom: 1.5px dashed rgba(255, 255, 255, 0.75);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.stay-card.is-soldout .stay-card-media img {
+  filter: saturate(0.75) brightness(0.96);
+}
+
+/* Same coral highlight as the "book early" note */
+.stay .stay-note.stay-soldout-note {
+  margin: 0.3rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--coral) 14%, #fff);
+  color: var(--coral);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.stay-reserve-pill.is-outline,
+.stay-reserve-pill.is-outline:hover,
+.stay-reserve-pill.is-outline:focus-visible {
+  background: #fff;
+  color: var(--forest);
+  border: 1.5px solid var(--forest);
+}
+
+.stay-reserve-pill.is-outline:hover {
+  background: color-mix(in srgb, var(--forest) 8%, #fff);
+}
