@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type React from "react";
 import { Link } from "react-router-dom";
 import { hotels } from "../../data/hotels";
 import type { ActivitySignup, AdminHousehold, AdminRsvp, AdminTourReservation } from "../../lib/sheets";
@@ -45,6 +46,16 @@ import {
 } from "./model";
 
 const hotelOptions = [...hotels].sort((a, b) => a.name.localeCompare(b.name, "es"));
+
+// A color per hotel, used for the pill in the table and the dot in the Hotel filter.
+const HOTEL_COLORS: Record<string, { bg: string; ink: string }> = {
+  bohemia: { bg: "#ccfbf1", ink: "#115e59" },
+  gaelia: { bg: "#ede9fe", ink: "#5b21b6" },
+  "blue-mango": { bg: "#dbeafe", ink: "#1e40af" },
+  iwana: { bg: "#fef3c7", ink: "#92400e" },
+  cayena: { bg: "#fce7f3", ink: "#9d174d" },
+  none: { bg: "#f4f4f5", ink: "#71717a" },
+};
 
 const lodgingAliases: Record<string, string> = {
   blue_mango_hut: "blue-mango",
@@ -277,7 +288,14 @@ export function AdminDesk({
             title={navCollapsed ? "Mostrar el menú" : "Ocultar el menú"}
           >
             <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-              <path d="M3 4.5h14M3 10h14M3 15.5h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <path
+                d={navCollapsed ? "M8 4.5 13.5 10 8 15.5" : "M12 4.5 6.5 10l5.5 5.5"}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
         </div>
@@ -450,8 +468,8 @@ export function AdminDesk({
                       <span aria-hidden="true">{nameOrder === "az" ? "A–Z" : "Z–A"}</span>
                     </button>
                   </th>
-                  {readOnly ? null : <th>Email</th>}
-                  <th>Teléfono</th>
+                  {readOnly ? null : <th className="admin-icon-col">Email</th>}
+                  <th className="admin-icon-col">WhatsApp</th>
                   <th>Invitación</th>
                   <th>Último recordatorio</th>
                   <th className="admin-hotel-col">Hotel</th>
@@ -609,9 +627,30 @@ function DeskWidgets({
             onSelect={(id) => onToggle("reply", id)}
           />
           <div className="admin-reply-counts">
-            {replies.map((part) => (
-              <div className="admin-reply-row" key={part.id}>
+            <button
+              type="button"
+              className={`admin-reply-main${facets.reply.includes("coming") ? " is-on" : ""}`}
+              aria-pressed={facets.reply.includes("coming")}
+              aria-label={`Vienen: ${formatHeads(replies[0].count)} (${formatAgeHeads(comingAges)}). Filtrar la lista`}
+              onClick={() => onToggle("reply", "coming")}
+            >
+              <span className="admin-reply-big">
+                <StatusIcon kind="check" />
+                <Heads count={replies[0].count} />
+              </span>
+              <span className="admin-reply-ages">
+                <span><b>{comingAges.adults}</b> {comingAges.adults === 1 ? "adulto" : "adultos"}</span>
+                {comingAges.teens > 0 ? (
+                  <span><b>{comingAges.teens}</b> {comingAges.teens === 1 ? "adolescente" : "adolescentes"}</span>
+                ) : null}
+                {comingAges.kids > 0 ? <span><b>{comingAges.kids}</b> {comingAges.kids === 1 ? "niño" : "niños"}</span> : null}
+                {comingAges.babies > 0 ? <span><b>{comingAges.babies}</b> {comingAges.babies === 1 ? "bebé" : "bebés"}</span> : null}
+              </span>
+            </button>
+            <div className="admin-reply-others">
+              {replies.slice(1).map((part) => (
                 <button
+                  key={part.id}
                   type="button"
                   className={`admin-reply-count is-${part.id}${facets.reply.includes(part.id) ? " is-on" : ""}`}
                   style={{ color: part.id === "waiting" ? "#8b8b94" : REPLY_COLORS[part.id] }}
@@ -620,26 +659,11 @@ function DeskWidgets({
                   aria-label={`${part.label}: ${formatHeads(part.count)}. Filtrar la lista`}
                   onClick={() => onToggle("reply", part.id)}
                 >
-                  <StatusIcon kind={part.id === "coming" ? "check" : part.id === "waiting" ? "clock" : "x"} />
+                  <StatusIcon kind={part.id === "waiting" ? "clock" : "x"} />
                   <Heads count={part.count} />
                 </button>
-                {part.id === "coming" ? (
-                  <span className="admin-info">
-                    <button type="button" className="admin-info-btn" aria-label={`Vienen: ${formatAgeHeads(comingAges)}`}>
-                      <StatusIcon kind="info" />
-                    </button>
-                    <span className="admin-info-tip" role="tooltip">
-                      <span><b>{comingAges.adults}</b> {comingAges.adults === 1 ? "adulto" : "adultos"}</span>
-                      {comingAges.teens > 0 ? (
-                        <span><b>{comingAges.teens}</b> {comingAges.teens === 1 ? "adolescente" : "adolescentes"}</span>
-                      ) : null}
-                      <span><b>{comingAges.kids}</b> {comingAges.kids === 1 ? "niño" : "niños"}</span>
-                      <span><b>{comingAges.babies}</b> {comingAges.babies === 1 ? "bebé" : "bebés"}</span>
-                    </span>
-                  </span>
-                ) : null}
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </article>
@@ -979,7 +1003,10 @@ const FILTER_GROUPS: FilterGroup[] = [
   {
     id: "hotel",
     label: "Hotel",
-    options: [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }],
+    options: [
+      ...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name, dot: HOTEL_COLORS[hotel.id]?.ink })),
+      { value: "none", label: "Sin hotel", dot: HOTEL_COLORS.none.ink },
+    ],
   },
 ];
 
@@ -1207,15 +1234,24 @@ function HouseholdRows({
                   </span>
                 </button>
               </td>
-              {readOnly ? null : <td>{guest.email ? guest.email : <em>sin email</em>}</td>}
-              <td>
+              {readOnly ? null : (
+                <td className="admin-icon-cell">{guest.email ? <CopyEmail email={guest.email} /> : null}</td>
+              )}
+              <td className="admin-icon-cell">
                 {guest.phone ? (
-                  <a href={`https://wa.me/${guest.phone}`} target="_blank" rel="noreferrer">
-                    +{guest.phone}
-                  </a>
-                ) : guest.openSeat ? null : (
-                  <em>sin teléfono</em>
-                )}
+                  <span className="admin-tip-wrap">
+                    <a
+                      className="admin-icon-btn is-wa"
+                      href={`https://wa.me/${guest.phone}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`WhatsApp de ${guest.fullName}: +${guest.phone}`}
+                    >
+                      <WhatsAppIcon />
+                    </a>
+                    <span className="admin-info-tip" role="tooltip">+{guest.phone}</span>
+                  </span>
+                ) : null}
               </td>
               {index === 0 ? (
                 <>
@@ -1224,11 +1260,12 @@ function HouseholdRows({
                       type="button"
                       className={`admin-sent${inviteSent ? " is-on" : ""}`}
                       aria-pressed={inviteSent}
+                      aria-label={inviteSent ? "Invitación enviada" : "Invitación sin enviar"}
+                      title={inviteSent ? "Invitación enviada" : "Invitación sin enviar"}
                       disabled={inviteBusy || readOnly}
                       onClick={onToggleInvite}
                     >
                       <span />
-                      {inviteSent ? "Enviada" : "Sin enviar"}
                     </button>
                   </td>
                   <td className="admin-span admin-reminder" rowSpan={span}>
@@ -1245,7 +1282,15 @@ function HouseholdRows({
                     )}
                   </td>
                   <td className="admin-span admin-hotel-col" rowSpan={span}>
-                    <span className="admin-hotel-fit">
+                    <span
+                      className="admin-hotel-fit"
+                      style={
+                        {
+                          "--pill-bg": (HOTEL_COLORS[lodging] ?? HOTEL_COLORS.none).bg,
+                          "--pill-ink": (HOTEL_COLORS[lodging] ?? HOTEL_COLORS.none).ink,
+                        } as React.CSSProperties
+                      }
+                    >
                       <span aria-hidden="true">{longestHotelLabel}</span>
                       <select
                         className="admin-hotel"
@@ -1261,6 +1306,9 @@ function HouseholdRows({
                           </option>
                         ))}
                       </select>
+                      <svg className="admin-hotel-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
+                        <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
                     </span>
                   </td>
                 </>
@@ -1340,6 +1388,59 @@ function CalendarCheckIcon() {
 
 // "hace 3 días · Fer" with a calendar button. The button opens a small pop-up with the date set
 // to today; Registrar saves it. Nothing here can remove a reminder.
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.5 20.5 5 16A8.5 8.5 0 1 1 8.2 19Z" />
+      <path d="M9.2 8.6c.2 2.6 3 5.3 5.7 5.7l1.2-1.3-2-1-.9.6c-.9-.4-1.6-1.1-2-2l.6-.9-1-2Z" />
+    </svg>
+  );
+}
+
+function MailIcon({ done }: { done: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {done ? (
+        <path d="M5 12.5 10 17.5 19 7" />
+      ) : (
+        <>
+          <rect x="3" y="5.5" width="18" height="13" rx="2" />
+          <path d="m4 7.5 8 6 8-6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// An email icon: hover shows the address, a click copies it.
+function CopyEmail({ email }: { email: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = email;
+      document.body.appendChild(field);
+      field.select();
+      document.execCommand("copy");
+      field.remove();
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  }
+  return (
+    <span className="admin-tip-wrap">
+      <button type="button" className={`admin-icon-btn${copied ? " is-done" : ""}`} aria-label={`Copiar el email ${email}`} onClick={copy}>
+        <MailIcon done={copied} />
+      </button>
+      <span className="admin-info-tip" role="tooltip">
+        {copied ? "Copiado" : email}
+      </span>
+    </span>
+  );
+}
+
 function ReminderCell({
   at,
   by,

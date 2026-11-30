@@ -581,7 +581,7 @@ button.admin-widget {
 .admin-hotel-fit > span {
   visibility: hidden;
   white-space: nowrap;
-  padding: 0 1.75rem 0 8px;
+  padding: 0 28px 0 12px;
 }
 
 .admin-household .admin-hotel {
@@ -2417,7 +2417,7 @@ span.admin-sticker {
 /* Respuesta: a ring with the three counts on its right */
 .admin-reply {
   container-type: inline-size;
-  --ring: clamp(64px, 40cqw, 92px);
+  --ring: clamp(60px, 30cqw, 84px);
 }
 
 .admin-reply-body {
@@ -2498,6 +2498,7 @@ span.admin-sticker {
   top: 50%;
   left: calc(100% + 6px);
   transform: translateY(-50%);
+  pointer-events: none;
   display: none;
   gap: 2px;
   min-width: max-content;
@@ -2518,4 +2519,198 @@ span.admin-sticker {
 .admin-info-tip b {
   color: var(--ad-ink);
   font-weight: 600;
+}
+
+/* Respuesta: coming is the headline, the other two sit under it, one on each side */
+.admin-reply-counts {
+  flex: 1 1 auto;
+  gap: 6px;
+}
+
+.admin-reply-main {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #16a34a;
+  font: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+
+.admin-desk .admin-reply-main:hover,
+.admin-desk .admin-reply-main.is-on {
+  background: #f0fdf4;
+}
+
+.admin-reply-big {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(26px, 9cqw, 34px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reply-big svg {
+  width: 0.7em;
+  height: 0.7em;
+  stroke-width: 2.2;
+}
+
+.admin-reply-big b {
+  font-weight: 700;
+}
+
+.admin-reply-big .admin-heads-baby {
+  font-size: 0.45em;
+  font-weight: 600;
+}
+
+.admin-reply-ages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: #52525b;
+}
+
+.admin-reply-ages span {
+  white-space: nowrap;
+}
+
+.admin-reply-ages b {
+  color: var(--ad-ink);
+  font-weight: 600;
+}
+
+.admin-reply-others {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Table: contact icons, a label-free toggle and colored hotel pills */
+.admin-icon-col,
+.admin-icon-cell {
+  width: 1%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.admin-household .admin-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #71717a;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.admin-household .admin-icon-btn:hover,
+.admin-household .admin-icon-btn:focus-visible {
+  background: #f4f4f5;
+  color: var(--ad-ink);
+  outline: none;
+}
+
+.admin-household .admin-icon-btn.is-wa {
+  color: #16a34a;
+}
+
+.admin-household .admin-icon-btn.is-wa:hover,
+.admin-household .admin-icon-btn.is-wa:focus-visible,
+.admin-household .admin-icon-btn.is-done {
+  background: #ecfdf3;
+  color: #15803d;
+}
+
+.admin-tip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.admin-tip-wrap:hover .admin-info-tip,
+.admin-tip-wrap:focus-within .admin-info-tip {
+  display: grid;
+}
+
+.admin-household .admin-sent {
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  gap: 0;
+  border: 0;
+  background: transparent;
+}
+
+.admin-household .admin-sent.is-on {
+  background: transparent;
+  border: 0;
+}
+
+.admin-household .admin-sent > span {
+  width: 40px;
+  height: 22px;
+  background: #d4d4d8;
+}
+
+.admin-household .admin-sent > span::after {
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.admin-household .admin-sent.is-on > span::after {
+  transform: translateX(18px);
+}
+
+.admin-household .admin-hotel-fit .admin-hotel {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 28px;
+  padding: 0 28px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill-bg, #f4f4f5);
+  color: var(--pill-ink, #71717a);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-household .admin-hotel-fit .admin-hotel:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.admin-household .admin-hotel-fit .admin-hotel:focus-visible {
+  outline: 2px solid var(--pill-ink, #71717a);
+  outline-offset: 2px;
+}
+
+.admin-hotel-caret {
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: center;
+  margin-right: 11px;
+  color: var(--pill-ink, #71717a);
+  pointer-events: none;
+}
+
+.admin-nav-toggle {
+  border: 1px solid #3f3f46;
 }
