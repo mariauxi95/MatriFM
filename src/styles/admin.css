@@ -163,7 +163,7 @@ a.admin-btn {
 
 .admin-widgets {
   display: grid;
-  grid-template-columns: minmax(300px, 1.5fr) minmax(380px, 1.5fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
   gap: 10px;
   padding: 14px 20px 8px;
 }
@@ -1949,30 +1949,31 @@ span.admin-sticker {
   color: var(--ad-muted);
 }
 
-/* Lista and Tipo as two donuts in one card */
+/* Stats row: Respuesta (25%), Lista and Tipo donuts (25%), Filtros (50%) */
 .admin-donuts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 8px 18px;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
   align-content: start;
 }
 
+.admin-donut-group {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+}
+
 .admin-donut-group h3 {
-  margin: 0 0 8px;
+  justify-self: start;
+  margin: 0;
   font-size: 12px;
   font-weight: 600;
   color: var(--ad-ink);
 }
 
-.admin-donut-body {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
 .admin-donut {
   position: relative;
-  flex: none;
   width: 88px;
   height: 88px;
 }
@@ -2006,103 +2007,71 @@ span.admin-sticker {
   font-size: 11px;
 }
 
-.admin-donut-legend {
+.admin-donut-caption {
   display: grid;
   gap: 2px;
-  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 
-.admin-donut-legend button,
-.admin-donut-rest {
+.admin-donut-caption li {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  padding: 3px 6px;
-  color: #3f3f46;
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
+  justify-content: center;
+  gap: 6px;
   white-space: nowrap;
 }
 
-.admin-donut-legend button {
-  cursor: pointer;
-}
-
-.admin-donut-legend button.is-on {
-  border-color: #18181b;
-}
-
-.admin-donut-legend i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 99px;
-}
-
-.admin-donut-rest i {
-  background: #e4e4e7;
-}
-
-.admin-donut-rest {
-  color: var(--ad-muted);
-}
-
-.admin-donut-legend b {
-  margin-left: auto;
-  padding-left: 8px;
+.admin-donut-caption b {
   color: var(--ad-ink);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 860px) {
-  .admin-donuts {
-    grid-column: auto;
-  }
+.admin-donut-caption .is-rest {
+  color: var(--ad-muted);
+  font-weight: 500;
 }
 
-/* Combinable filters under the stats */
-.admin-filterbar {
-  display: flex;
-  flex-wrap: wrap;
+.admin-filter-card header {
   align-items: center;
-  gap: 8px 22px;
-  padding: 8px 20px 12px;
 }
 
-.admin-filter-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.admin-filter-rows {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-filter-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
 }
 
 .admin-filter-label {
+  padding-top: 5px;
   color: var(--ad-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .admin-filter-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 }
 
 .admin-chip {
-  height: 26px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border: 1px solid var(--ad-line-strong);
   border-radius: 999px;
   background: #fff;
   color: #3f3f46;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
@@ -2118,13 +2087,13 @@ span.admin-sticker {
 }
 
 .admin-filter-clear {
-  margin-left: auto;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ad-muted);
   font: inherit;
   font-size: 12px;
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -2132,4 +2101,20 @@ span.admin-sticker {
 
 .admin-filter-clear:hover {
   color: var(--ad-ink);
+}
+
+@media (max-width: 1200px) {
+  .admin-widgets {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .admin-filter-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 860px) {
+  .admin-widgets {
+    grid-template-columns: 1fr;
+  }
 }

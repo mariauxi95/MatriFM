@@ -172,58 +172,23 @@ export function formatAgeHeads(count: AgeHeads) {
 
 // Combinable filters for the guest list. Choosing several answers inside one group means
 // "any of these" (Vienen or Sin respuesta); different groups must all match (Enviada and Vienen).
-// The groups about what they confirmed only match invitations that said they are coming.
-export type FacetId = "invite" | "reply" | "events" | "bus" | "food" | "diet" | "kids" | "hotel" | "side" | "kind" | "data";
+// "Con niños" only matches invitations that said they are coming.
+export type FacetId = "invite" | "reply" | "kids" | "hotel";
 export type Facets = Record<FacetId, string[]>;
 
-export const NO_FACETS: Facets = {
-  invite: [],
-  reply: [],
-  events: [],
-  bus: [],
-  food: [],
-  diet: [],
-  kids: [],
-  hotel: [],
-  side: [],
-  kind: [],
-  data: [],
-};
+export const NO_FACETS: Facets = { invite: [], reply: [], kids: [], hotel: [] };
 
 export function facetCount(facets: Facets) {
   return Object.values(facets).reduce((sum, values) => sum + values.length, 0);
 }
 
-function missingPhone(row: DeskHousehold) {
-  return row.household.members.some(
-    (member) => !member.phone.trim() && member.ageGroup !== "baby" && member.ageGroup !== "kid",
-  );
-}
-
 export function matchesFacets(row: DeskHousehold, facets: Facets, ctx: { inviteSent: boolean; lodging: string }) {
-  const coming = row.reply === "coming";
-  const people = coming ? (row.rsvp?.people ?? []) : [];
   const any = (id: FacetId, test: (value: string) => boolean) => facets[id].length === 0 || facets[id].some(test);
-  const rides = (person: RsvpPerson) => Boolean(person.transportation?.outbound || person.transportation?.return);
   return (
     any("invite", (value) => (value === "sent") === ctx.inviteSent) &&
     any("reply", (value) => value === row.reply) &&
-    any("events", (value) =>
-      people.some((person) => (value === "welcome" ? person.events?.welcomeDinner : person.events?.weddingDay)),
-    ) &&
-    any("bus", (value) =>
-      coming &&
-      (value === "none"
-        ? !people.some(rides)
-        : people.some((person) => (value === "outbound" ? person.transportation?.outbound : person.transportation?.return))),
-    ) &&
-    any("food", (value) => people.some((person) => person.food?.mainPreference === value)) &&
-    any("diet", () => people.some((person) => (person.food?.dietaryRequirements ?? []).some((need) => need !== "none"))) &&
-    any("kids", () => coming && (row.rsvp?.children.length ?? 0) > 0) &&
-    any("hotel", (value) => (ctx.lodging || "none") === value) &&
-    any("side", (value) => row.household.side === value) &&
-    any("kind", (value) => row.household.kind === value) &&
-    any("data", (value) => (value === "no-email" ? row.missingEmail : value === "no-phone" ? missingPhone(row) : row.paymentPending))
+    any("kids", () => row.reply === "coming" && (row.rsvp?.children.length ?? 0) > 0) &&
+    any("hotel", (value) => (ctx.lodging || "none") === value)
   );
 }
 

@@ -137,8 +137,8 @@ function HotelCard({ hotel, lang }: { hotel: Hotel; lang: "es" | "en" }) {
       </div>
       <div className="stay-card-body">
         <h3>{hotel.name}</h3>
-        {pill ? <p className="stay-pill">{pill}</p> : distance ? <p className="stay-distance">{distance}</p> : null}
-        <p className={`stay-blurb${hotel.featured ? " is-full" : ""}`}>{blurb}</p>
+        {hotel.soldOut ? null : pill ? <p className="stay-pill">{pill}</p> : distance ? <p className="stay-distance">{distance}</p> : null}
+        {hotel.soldOut ? null : <p className={`stay-blurb${hotel.featured ? " is-full" : ""}`}>{blurb}</p>}
         {hotel.facts?.length ? <StayFacts facts={hotel.facts} lang={lang} /> : null}
         {hotel.featured ? (
           <div className="stay-highlight">{note ? <p>{note}</p> : null}</div>

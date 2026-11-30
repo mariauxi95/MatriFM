@@ -376,8 +376,7 @@ export function AdminDesk({
         </header>
         {reminderError ? <p className="admin-error">{reminderError}</p> : null}
 
-        <DeskWidgets desk={desk} facets={facets} onToggle={toggleFacet} />
-        <FilterBar facets={facets} readOnly={readOnly} onToggle={toggleFacet} onClear={() => setFacets(NO_FACETS)} />
+        <DeskWidgets desk={desk} facets={facets} onToggle={toggleFacet} onClear={() => setFacets(NO_FACETS)} />
         <div className="admin-desk-body">
           <div className="admin-sheet">
             <table>
@@ -474,10 +473,12 @@ function DeskWidgets({
   desk,
   facets,
   onToggle,
+  onClear,
 }: {
   desk: ReturnType<typeof buildDesk>;
   facets: Facets;
   onToggle: (id: FacetId, value: string) => void;
+  onClear: () => void;
 }) {
   const everyone = memberHeadcount(desk);
   const totalHeads = headsOf(everyone) || 1;
@@ -517,7 +518,7 @@ function DeskWidgets({
   const noKind = memberHeadcount(desk, (row) => !row.household.kind);
 
   return (
-    <section className="admin-widgets" aria-label="Filtros">
+    <section className="admin-widgets" aria-label="Resumen y filtros">
       <article className="admin-widget">
         <header>
           <span>Respuesta</span>
@@ -568,14 +569,17 @@ function DeskWidgets({
 
       <DonutsWidget
         groups={[
-          { title: "Lista", rows: sides, active: facets.side, onPick: (id) => onToggle("side", id), rest: { label: "Sin lista", count: noSide } },
-          { title: "Tipo", rows: kinds, active: facets.kind, onPick: (id) => onToggle("kind", id), rest: { label: "Sin tipo", count: noKind } },
+          { title: "Lista", rows: sides, rest: { label: "Sin lista", count: noSide } },
+          { title: "Tipo", rows: kinds, rest: { label: "Sin tipo", count: noKind } },
         ]}
       />
+
+      <FiltersCard facets={facets} onToggle={onToggle} onClear={onClear} />
     </section>
   );
 }
 
+// Text colors darker than the slices so the labels stay readable.
 const DONUT_COLORS: Record<string, string> = {
   maru: "#e86a5b",
   fer: "#457143",
@@ -583,17 +587,23 @@ const DONUT_COLORS: Record<string, string> = {
   amigos: "#ca8a04",
 };
 
+const DONUT_INK: Record<string, string> = {
+  maru: "#9a3b30",
+  fer: "#2c5230",
+  familia: "#52525b",
+  amigos: "#92400e",
+};
+
 type DonutRow = { id: string; label: string; count: ReturnType<typeof memberHeadcount> };
 
 type DonutGroup = {
   title: string;
   rows: DonutRow[];
-  active: string[];
-  onPick: (id: string) => void;
   /** People not assigned to any of the rows, so the donut adds up to the overall total. */
   rest: { label: string; count: ReturnType<typeof memberHeadcount> };
 };
 
+// Two donuts in one card. Each label and count sits right under its graph; there is no legend.
 function DonutsWidget({ groups }: { groups: DonutGroup[] }) {
   return (
     <article className="admin-widget admin-donuts">
@@ -603,15 +613,12 @@ function DonutsWidget({ groups }: { groups: DonutGroup[] }) {
         const total = parts.reduce((sum, part) => sum + part.heads, 0) + restHeads;
         const people = group.rows.reduce((sum, row) => sum + row.count.people, 0) + group.rest.count.people;
         const babies = group.rows.reduce((sum, row) => sum + row.count.babies, 0) + group.rest.count.babies;
-        // Filtered: the chosen slice keeps its color and the rest fade, like the other widgets' selected state.
-        const filtered = parts.some((part) => group.active.includes(part.id));
         let from = 0;
         const stops = parts
           .filter((part) => part.heads > 0)
           .map((part) => {
             const share = total ? (part.heads / total) * 100 : 0;
-            const color = filtered && !group.active.includes(part.id) ? "#e4e4e7" : (DONUT_COLORS[part.id] ?? "#a1a1aa");
-            const stop = `${color} ${from}% ${from + share}%`;
+            const stop = `${DONUT_COLORS[part.id] ?? "#a1a1aa"} ${from}% ${from + share}%`;
             from += share;
             return stop;
           });
@@ -620,37 +627,25 @@ function DonutsWidget({ groups }: { groups: DonutGroup[] }) {
         return (
           <section className="admin-donut-group" key={group.title} aria-label={group.title}>
             <h3>{group.title}</h3>
-            <div className="admin-donut-body">
-              <div className="admin-donut" role="img" aria-label={label}>
-                <span className="admin-donut-ring" style={{ background: `conic-gradient(${stops.join(", ")})` }} />
-                <span className="admin-donut-total">
-                  <b>{people}</b>
-                  {babies ? <small>+{babies}</small> : null}
-                </span>
-              </div>
-              <div className="admin-donut-legend">
-                {parts.map((part) => (
-                  <button
-                    key={part.id}
-                    type="button"
-                    className={group.active.includes(part.id) ? "is-on" : ""}
-                    aria-pressed={group.active.includes(part.id)}
-                    onClick={() => group.onPick(part.id)}
-                  >
-                    <i style={{ background: DONUT_COLORS[part.id] ?? "#a1a1aa" }} />
-                    <span>{part.label}</span>
-                    <b>{formatHeads(part.count)}</b>
-                  </button>
-                ))}
-                {restHeads > 0 ? (
-                  <span className="admin-donut-rest">
-                    <i />
-                    <span>{group.rest.label}</span>
-                    <b>{formatHeads(group.rest.count)}</b>
-                  </span>
-                ) : null}
-              </div>
+            <div className="admin-donut" role="img" aria-label={label}>
+              <span className="admin-donut-ring" style={{ background: `conic-gradient(${stops.join(", ")})` }} />
+              <span className="admin-donut-total">
+                <b>{people}</b>
+                {babies ? <small>+{babies}</small> : null}
+              </span>
             </div>
+            <ul className="admin-donut-caption">
+              {parts.map((part) => (
+                <li key={part.id} style={{ color: DONUT_INK[part.id] }}>
+                  <span>{part.label}</span> <b>{formatHeads(part.count)}</b>
+                </li>
+              ))}
+              {restHeads > 0 ? (
+                <li className="is-rest">
+                  <span>{group.rest.label}</span> <b>{formatHeads(group.rest.count)}</b>
+                </li>
+              ) : null}
+            </ul>
           </section>
         );
       })}
@@ -660,99 +655,70 @@ function DonutsWidget({ groups }: { groups: DonutGroup[] }) {
 
 type FilterGroup = { id: FacetId; label: string; options: { value: string; label: string }[] };
 
-function filterGroups(readOnly: boolean): FilterGroup[] {
-  return [
-    { id: "invite", label: "Invitación", options: [{ value: "sent", label: "Enviada" }, { value: "unsent", label: "Sin enviar" }] },
-    {
-      id: "reply",
-      label: "Respuesta",
-      options: [
-        { value: "coming", label: "Vienen" },
-        { value: "waiting", label: "Sin respuesta" },
-        { value: "declined", label: "No vienen" },
-      ],
-    },
-    { id: "events", label: "Asisten a", options: [{ value: "welcome", label: "Bienvenida" }, { value: "wedding", label: "Boda" }] },
-    {
-      id: "bus",
-      label: "Bus",
-      options: [
-        { value: "outbound", label: "Ida" },
-        { value: "return", label: "Regreso" },
-        { value: "none", label: "Sin bus" },
-      ],
-    },
-    {
-      id: "food",
-      label: "Comida",
-      options: [
-        { value: "meat", label: "Carne" },
-        { value: "fish", label: "Salmón" },
-        { value: "both", label: "Ambos" },
-        { value: "none", label: "Sin preferencia" },
-      ],
-    },
-    { id: "diet", label: "Dieta", options: [{ value: "yes", label: "Con restricción" }] },
-    { id: "kids", label: "Niños", options: [{ value: "yes", label: "Con niños" }] },
-    {
-      id: "hotel",
-      label: "Hotel",
-      options: [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }],
-    },
-    {
-      id: "data",
-      label: "Datos",
-      // The planner has no emails and no payments, so those two would only ever look empty to her.
-      options: [
-        ...(readOnly ? [] : [{ value: "no-email", label: "Sin email" }]),
-        { value: "no-phone", label: "Sin teléfono" },
-        ...(readOnly ? [] : [{ value: "payments", label: "Pago pendiente" }]),
-      ],
-    },
-  ];
-}
+const FILTER_GROUPS: FilterGroup[] = [
+  { id: "invite", label: "Invitación", options: [{ value: "sent", label: "Enviada" }, { value: "unsent", label: "Sin enviar" }] },
+  {
+    id: "reply",
+    label: "Respuesta",
+    options: [
+      { value: "coming", label: "Vienen" },
+      { value: "waiting", label: "Sin respuesta" },
+      { value: "declined", label: "No vienen" },
+    ],
+  },
+  { id: "kids", label: "Niños", options: [{ value: "yes", label: "Con niños" }] },
+  {
+    id: "hotel",
+    label: "Hotel",
+    options: [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }],
+  },
+];
 
-function FilterBar({
+// The filters card: one labeled row per group, chips that can be mixed freely.
+function FiltersCard({
   facets,
-  readOnly,
   onToggle,
   onClear,
 }: {
   facets: Facets;
-  readOnly: boolean;
   onToggle: (id: FacetId, value: string) => void;
   onClear: () => void;
 }) {
   const active = facetCount(facets);
   return (
-    <section className="admin-filterbar" aria-label="Filtros de la lista">
-      {filterGroups(readOnly).map((group) => (
-        <div className="admin-filter-group" role="group" aria-label={group.label} key={group.id}>
-          <span className="admin-filter-label">{group.label}</span>
-          <span className="admin-filter-chips">
-            {group.options.map((option) => {
-              const on = facets[group.id].includes(option.value);
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`admin-chip${on ? " is-on" : ""}`}
-                  aria-pressed={on}
-                  onClick={() => onToggle(group.id, option.value)}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </span>
-        </div>
-      ))}
-      {active ? (
-        <button type="button" className="admin-filter-clear" onClick={onClear}>
-          Limpiar filtros ({active})
-        </button>
-      ) : null}
-    </section>
+    <article className="admin-widget admin-filter-card" aria-label="Filtros de la lista">
+      <header>
+        <span>Filtros</span>
+        {active ? (
+          <button type="button" className="admin-filter-clear" onClick={onClear}>
+            Limpiar ({active})
+          </button>
+        ) : null}
+      </header>
+      <div className="admin-filter-rows">
+        {FILTER_GROUPS.map((group) => (
+          <div className="admin-filter-row" role="group" aria-label={group.label} key={group.id}>
+            <span className="admin-filter-label">{group.label}</span>
+            <span className="admin-filter-chips">
+              {group.options.map((option) => {
+                const on = facets[group.id].includes(option.value);
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className={`admin-chip${on ? " is-on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() => onToggle(group.id, option.value)}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </span>
+          </div>
+        ))}
+      </div>
+    </article>
   );
 }
 
