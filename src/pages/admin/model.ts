@@ -172,7 +172,7 @@ export function formatAgeHeads(count: AgeHeads) {
 
 // Combinable filters for the guest list. Choosing several answers inside one group means
 // "any of these" (Vienen or Sin respuesta); different groups must all match (Enviada and Vienen).
-// "Con niños" only matches invitations that said they are coming.
+// "Con niños" / "Sin niños" only match invitations that said they are coming.
 export type FacetId = "invite" | "reply" | "kids" | "hotel";
 export type Facets = Record<FacetId, string[]>;
 
@@ -187,7 +187,7 @@ export function matchesFacets(row: DeskHousehold, facets: Facets, ctx: { inviteS
   return (
     any("invite", (value) => (value === "sent") === ctx.inviteSent) &&
     any("reply", (value) => value === row.reply) &&
-    any("kids", () => row.reply === "coming" && (row.rsvp?.children.length ?? 0) > 0) &&
+    any("kids", (value) => row.reply === "coming" && ((row.rsvp?.children.length ?? 0) > 0) === (value === "yes")) &&
     any("hotel", (value) => (ctx.lodging || "none") === value)
   );
 }

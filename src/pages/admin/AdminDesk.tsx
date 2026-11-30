@@ -666,13 +666,24 @@ const FILTER_GROUPS: FilterGroup[] = [
       { value: "declined", label: "No vienen" },
     ],
   },
-  { id: "kids", label: "Niños", options: [{ value: "yes", label: "Con niños" }] },
+  { id: "kids", label: "Niños", options: [{ value: "yes", label: "Con niños" }, { value: "no", label: "Sin niños" }] },
+  {
+    id: "hotel",
+    label: "Hotel",
+    options: [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }],
+  },
 ];
 
-const HOTEL_CHOICES = [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }];
-
-// Hotel: one compact button that opens a checklist, so six hotels do not take extra rows.
-function HotelFilter({ selected, onToggle }: { selected: string[]; onToggle: (value: string) => void }) {
+// One filter: a button that opens a checklist. Several ticks mean "any of these".
+function FilterMenu({
+  group,
+  selected,
+  onToggle,
+}: {
+  group: FilterGroup;
+  selected: string[];
+  onToggle: (value: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState({ top: 0, left: 0 });
   const trigger = useRef<HTMLButtonElement>(null);
@@ -711,7 +722,7 @@ function HotelFilter({ selected, onToggle }: { selected: string[]; onToggle: (va
     const rect = trigger.current?.getBoundingClientRect();
     if (rect) {
       const width = 250;
-      const height = 40 + HOTEL_CHOICES.length * 34;
+      const height = 14 + group.options.length * 34;
       setPlace({
         top: rect.bottom + 6 + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : rect.bottom + 6,
         left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
@@ -720,39 +731,39 @@ function HotelFilter({ selected, onToggle }: { selected: string[]; onToggle: (va
     setOpen(true);
   }
 
-  const names = HOTEL_CHOICES.filter((choice) => selected.includes(choice.value)).map((choice) => choice.label);
-  const label = names.length === 0 ? "Todos" : names.length === 1 ? names[0] : `${names.length} hoteles`;
+  const picked = group.options.filter((option) => selected.includes(option.value)).map((option) => option.label);
+  const text = picked.length === 0 ? group.label : picked.length === 1 ? `${group.label}: ${picked[0]}` : `${group.label} · ${picked.length}`;
   return (
-    <div className="admin-filter-row" role="group" aria-label="Hotel">
-      <span className="admin-filter-label">Hotel</span>
+    <div className="admin-filter-item">
       <button
         ref={trigger}
         type="button"
-        className={`admin-chip admin-chip-menu${names.length ? " is-on" : ""}`}
+        className={`admin-chip admin-chip-menu${picked.length ? " is-on" : ""}`}
+        aria-label={`Filtro ${group.label}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={toggle}
       >
-        <span>{label}</span>
+        <span>{text}</span>
         <svg viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
           <path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
       {open ? (
-        <div ref={pop} className="admin-filter-pop" role="listbox" aria-label="Hotel" aria-multiselectable="true" style={{ top: place.top, left: place.left }}>
-          {HOTEL_CHOICES.map((choice) => {
-            const on = selected.includes(choice.value);
+        <div ref={pop} className="admin-filter-pop" role="listbox" aria-label={group.label} aria-multiselectable="true" style={{ top: place.top, left: place.left }}>
+          {group.options.map((option) => {
+            const on = selected.includes(option.value);
             return (
               <button
-                key={choice.value}
+                key={option.value}
                 type="button"
                 role="option"
                 aria-selected={on}
                 className={on ? "is-on" : ""}
-                onClick={() => onToggle(choice.value)}
+                onClick={() => onToggle(option.value)}
               >
                 <span className="admin-pop-check" aria-hidden="true" />
-                {choice.label}
+                {option.label}
               </button>
             );
           })}
@@ -762,7 +773,7 @@ function HotelFilter({ selected, onToggle }: { selected: string[]; onToggle: (va
   );
 }
 
-// The filters card: one labeled row per group, chips that can be mixed freely.
+// The filters card: four dropdowns in one row, and the chosen answers shown below as tags you can remove.
 function FiltersCard({
   facets,
   onToggle,
@@ -773,6 +784,9 @@ function FiltersCard({
   onClear: () => void;
 }) {
   const active = facetCount(facets);
+  const tags = FILTER_GROUPS.flatMap((group) =>
+    group.options.filter((option) => facets[group.id].includes(option.value)).map((option) => ({ group, option })),
+  );
   return (
     <article className="admin-widget admin-filter-card" aria-label="Filtros de la lista">
       <header>
@@ -785,27 +799,28 @@ function FiltersCard({
       </header>
       <div className="admin-filter-rows">
         {FILTER_GROUPS.map((group) => (
-          <div className="admin-filter-row" role="group" aria-label={group.label} key={group.id}>
-            <span className="admin-filter-label">{group.label}</span>
-            <span className="admin-filter-chips">
-              {group.options.map((option) => {
-                const on = facets[group.id].includes(option.value);
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    className={`admin-chip${on ? " is-on" : ""}`}
-                    aria-pressed={on}
-                    onClick={() => onToggle(group.id, option.value)}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </span>
-          </div>
+          <FilterMenu key={group.id} group={group} selected={facets[group.id]} onToggle={(value) => onToggle(group.id, value)} />
         ))}
-        <HotelFilter selected={facets.hotel} onToggle={(value) => onToggle("hotel", value)} />
+      </div>
+      <div className="admin-filter-tags">
+        {tags.length === 0 ? (
+          <span className="admin-filter-hint">Elige uno o varios en cada filtro para acotar la lista.</span>
+        ) : (
+          tags.map(({ group, option }) => (
+            <button
+              key={`${group.id}-${option.value}`}
+              type="button"
+              className="admin-filter-tag"
+              aria-label={`Quitar ${group.label}: ${option.label}`}
+              onClick={() => onToggle(group.id, option.value)}
+            >
+              {option.label}
+              <svg viewBox="0 0 12 12" width="9" height="9" fill="none" aria-hidden="true">
+                <path d="m3 3 6 6M9 3 3 9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+          ))
+        )}
       </div>
     </article>
   );

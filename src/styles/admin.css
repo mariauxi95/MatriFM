@@ -2043,26 +2043,15 @@ span.admin-sticker {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 22px;
-}
-
-.admin-filter-row {
-  display: flex;
-  align-items: center;
   gap: 8px;
 }
 
-.admin-filter-label {
-  color: var(--ad-muted);
-  font-size: 12px;
-  font-weight: 600;
+.admin-filter-item {
+  position: relative;
 }
 
-.admin-filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
+
+
 
 .admin-chip {
   height: 28px;
@@ -2125,7 +2114,7 @@ span.admin-sticker {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-width: 190px;
+  max-width: 260px;
 }
 
 .admin-chip-menu span {
@@ -2191,4 +2180,38 @@ span.admin-sticker {
   border-left: 1.7px solid #fff;
   border-bottom: 1.7px solid #fff;
   transform: rotate(-45deg);
+}
+
+/* What is currently chosen, as tags that can be removed one by one */
+.admin-filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.admin-filter-hint {
+  color: var(--ad-muted);
+  font-size: 12px;
+}
+
+.admin-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: #f1f1f3;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-filter-tag:hover {
+  background: #e4e4e7;
+  color: var(--ad-ink);
 }
