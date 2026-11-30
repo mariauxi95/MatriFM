@@ -557,8 +557,6 @@ function DeskWidgets({
   onSet: (patch: Partial<Facets>) => void;
   onClear: () => void;
 }) {
-  const everyone = memberHeadcount(desk);
-  const totalHeads = headsOf(everyone) || 1;
   const comingAges = ageHeadcount(desk, "coming");
   const replies = (
     [
@@ -590,51 +588,59 @@ function DeskWidgets({
 
   return (
     <section className="admin-widgets" aria-label="Resumen y filtros">
-      <article className="admin-widget">
+      <article className="admin-widget admin-reply">
         <header>
           <span>Respuesta</span>
-          <b>{formatHeads(everyone)}</b>
         </header>
-        <div className="admin-stack" role="group" aria-label="Respuesta">
-          {replies.map((part) => (
-            <button
-              key={part.id}
-              type="button"
-              className={`is-${part.id}${facets.reply.includes(part.id) ? " is-on" : ""}`}
-              style={{ width: `${(headsOf(part.count) / totalHeads) * 100}%` }}
-              aria-pressed={facets.reply.includes(part.id)}
-              aria-label={part.id === "coming" ? `${part.label}: ${formatAgeHeads(comingAges)}` : `${part.label}: ${formatHeads(part.count)}`}
-              disabled={headsOf(part.count) === 0}
-              onClick={() => onToggle("reply", part.id)}
-            />
-          ))}
-        </div>
-        <div className="admin-legend">
-          {replies.map((part) => (
-            <button
-              key={part.id}
-              type="button"
-              className={`${facets.reply.includes(part.id) ? "is-on" : ""}${part.id === "coming" ? " is-ages" : ""}`}
-              aria-pressed={facets.reply.includes(part.id)}
-              aria-label={part.id === "coming" ? `${part.label}: ${formatAgeHeads(comingAges)}` : undefined}
-              onClick={() => onToggle("reply", part.id)}
-            >
-              <i className={`is-${part.id}`} />
-              {part.label}
-              <b>{formatHeads(part.count)}</b>
-              {part.id === "coming" ? (
-                <span className="admin-age-split">
-                  <span className="admin-age-eq">=</span>
-                  <span><b>{comingAges.adults}</b> {comingAges.adults === 1 ? "adulto" : "adultos"}</span>
-                  {comingAges.teens > 0 ? (
-                    <span><b>{comingAges.teens}</b> {comingAges.teens === 1 ? "adolescente" : "adolescentes"}</span>
-                  ) : null}
-                  <span><b>{comingAges.kids}</b> {comingAges.kids === 1 ? "niño" : "niños"}</span>
-                  <span><b>{comingAges.babies}</b> {comingAges.babies === 1 ? "bebé" : "bebés"}</span>
-                </span>
-              ) : null}
-            </button>
-          ))}
+        <div className="admin-reply-body">
+          <Ring
+            title="Respuesta"
+            filtered={facets.reply.length > 0}
+            parts={replies
+              .map((part) => ({
+                key: part.id,
+                label: part.label,
+                count: part.count,
+                heads: headsOf(part.count),
+                color: REPLY_COLORS[part.id],
+                on: facets.reply.includes(part.id),
+              }))
+              .filter((part) => part.heads > 0)}
+            onSelect={(id) => onToggle("reply", id)}
+          />
+          <div className="admin-reply-counts">
+            {replies.map((part) => (
+              <div className="admin-reply-row" key={part.id}>
+                <button
+                  type="button"
+                  className={`admin-reply-count is-${part.id}${facets.reply.includes(part.id) ? " is-on" : ""}`}
+                  style={{ color: part.id === "waiting" ? "#8b8b94" : REPLY_COLORS[part.id] }}
+                  aria-pressed={facets.reply.includes(part.id)}
+                  title={part.label}
+                  aria-label={`${part.label}: ${formatHeads(part.count)}. Filtrar la lista`}
+                  onClick={() => onToggle("reply", part.id)}
+                >
+                  <StatusIcon kind={part.id === "coming" ? "check" : part.id === "waiting" ? "clock" : "x"} />
+                  <Heads count={part.count} />
+                </button>
+                {part.id === "coming" ? (
+                  <span className="admin-info">
+                    <button type="button" className="admin-info-btn" aria-label={`Vienen: ${formatAgeHeads(comingAges)}`}>
+                      <StatusIcon kind="info" />
+                    </button>
+                    <span className="admin-info-tip" role="tooltip">
+                      <span><b>{comingAges.adults}</b> {comingAges.adults === 1 ? "adulto" : "adultos"}</span>
+                      {comingAges.teens > 0 ? (
+                        <span><b>{comingAges.teens}</b> {comingAges.teens === 1 ? "adolescente" : "adolescentes"}</span>
+                      ) : null}
+                      <span><b>{comingAges.kids}</b> {comingAges.kids === 1 ? "niño" : "niños"}</span>
+                      <span><b>{comingAges.babies}</b> {comingAges.babies === 1 ? "bebé" : "bebés"}</span>
+                    </span>
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
         </div>
       </article>
 
@@ -653,6 +659,95 @@ function DeskWidgets({
   );
 }
 
+const REPLY_COLORS: Record<string, string> = {
+  coming: "#16a34a",
+  waiting: "#d4d4d8",
+  declined: "#e11d48",
+};
+
+/** People with a smaller "+babies" next to them. */
+function Heads({ count }: { count: Headcount }) {
+  return (
+    <>
+      <b>{count.people}</b>
+      {count.babies > 0 ? <small className="admin-heads-baby">+{count.babies}</small> : null}
+    </>
+  );
+}
+
+type RingPart = { key: string; label: string; count: Headcount; heads: number; color: string; on: boolean };
+
+// A ring chart. There is no legend: pointing at (or tabbing to) a slice shows its name and count in
+// the middle, and clicking a slice calls onSelect.
+function Ring({
+  title,
+  parts,
+  filtered,
+  onSelect,
+}: {
+  title: string;
+  parts: RingPart[];
+  filtered: boolean;
+  onSelect: (key: string) => void;
+}) {
+  const [hover, setHover] = useState<string | null>(null);
+  const total = parts.reduce((sum, part) => sum + part.heads, 0);
+  const people = parts.reduce((sum, part) => sum + part.count.people, 0);
+  const babies = parts.reduce((sum, part) => sum + part.count.babies, 0);
+  const focus = parts.find((part) => part.key === hover) ?? null;
+  let from = 0;
+  return (
+    <div className={`admin-donut${hover ? " has-hover" : ""}`}>
+      <svg viewBox="0 0 100 100" role="group" aria-label={`${title}: ${parts.map((part) => `${part.label} ${formatHeads(part.count)}`).join(", ")}`}>
+        <circle className="admin-donut-track" cx="50" cy="50" r="40" pathLength="100" />
+        {parts.map((part) => {
+          const share = (part.heads / total) * 100;
+          const gap = parts.length > 1 ? Math.min(0.8, share / 3) : 0;
+          const start = from;
+          from += share;
+          const dim = (filtered && !part.on) || (hover !== null && hover !== part.key);
+          return (
+            <circle
+              key={part.key}
+              className={`admin-donut-slice${part.on ? " is-on" : ""}${dim ? " is-dim" : ""}`}
+              cx="50"
+              cy="50"
+              r="40"
+              pathLength="100"
+              stroke={part.color}
+              strokeDasharray={`${Math.max(share - gap, 0.1)} ${100 - Math.max(share - gap, 0.1)}`}
+              strokeDashoffset={-(start + gap / 2)}
+              transform="rotate(-90 50 50)"
+              role="button"
+              tabIndex={0}
+              aria-pressed={part.on}
+              aria-label={`${part.label}: ${formatHeads(part.count)}. Filtrar la lista`}
+              onMouseEnter={() => setHover(part.key)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(part.key)}
+              onBlur={() => setHover(null)}
+              onClick={() => onSelect(part.key)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(part.key);
+                }
+              }}
+            >
+              <title>{`${part.label}: ${formatHeads(part.count)}`}</title>
+            </circle>
+          );
+        })}
+      </svg>
+      <span className="admin-donut-total" aria-hidden="true">
+        {focus ? <small className="admin-donut-name">{focus.label}</small> : null}
+        <b>{focus ? focus.count.people : people}</b>
+        {(focus ? focus.count.babies : babies) ? <small>+{focus ? focus.count.babies : babies}</small> : null}
+      </span>
+    </div>
+  );
+}
+
 const DONUT_COLORS: Record<string, string> = {
   maru: "#e86a5b",
   fer: "#457143",
@@ -668,8 +763,6 @@ type DonutGroup = {
   facet: "side" | "kind";
   rows: DonutRow[];
 };
-
-type DonutPart = { key: string; rowId: string; reply: "coming" | "waiting"; label: string; count: Headcount; heads: number };
 
 function mixHex(color: string, into: string, amount: number) {
   const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
@@ -717,10 +810,24 @@ function PersonIcon({ kind }: { kind: "groom" | "bride" | "family" | "friends" }
   );
 }
 
-function StatusIcon({ kind }: { kind: "check" | "clock" }) {
+function StatusIcon({ kind }: { kind: "check" | "clock" | "x" | "info" }) {
   return (
     <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {kind === "check" ? <path d="M3 8.5 6.5 12 13 4.5" /> : <><circle cx="8" cy="8" r="5.8" /><path d="M8 4.8V8l2.2 1.4" /></>}
+      {kind === "check" ? (
+        <path d="M3 8.5 6.5 12 13 4.5" />
+      ) : kind === "x" ? (
+        <path d="M4 4l8 8M12 4l-8 8" />
+      ) : kind === "info" ? (
+        <>
+          <circle cx="8" cy="8" r="6.2" />
+          <path d="M8 7.2V11M8 4.9v.1" />
+        </>
+      ) : (
+        <>
+          <circle cx="8" cy="8" r="5.8" />
+          <path d="M8 4.8V8l2.2 1.4" />
+        </>
+      )}
     </svg>
   );
 }
@@ -741,16 +848,25 @@ function Donut({
   onSet: (patch: Partial<Facets>) => void;
   onToggle: (id: FacetId, value: string) => void;
 }) {
-  const [hover, setHover] = useState<string | null>(null);
   // Drawn clockwise from 12 o'clock, so the second grouping takes the right half and the first one
   // the left half, matching the icon columns on either side. The "vienen" slices meet at the top.
   const [left, right] = group.rows;
-  const parts: DonutPart[] = ([
-    [right, "coming"],
-    [right, "waiting"],
-    [left, "waiting"],
-    [left, "coming"],
-  ] as const)
+  const sideOn = facets[group.facet];
+  const replyOn = facets.reply;
+  const isOn = (rowId: string, reply: "coming" | "waiting") =>
+    sideOn.includes(rowId) && (replyOn.length === 0 || replyOn.includes(reply));
+  const colorOf = (rowId: string, reply: "coming" | "waiting") => {
+    const base = DONUT_COLORS[rowId] ?? "#a1a1aa";
+    return reply === "waiting" ? mixHex(base, "#ffffff", 0.45) : base;
+  };
+  const parts: (RingPart & { rowId: string; reply: "coming" | "waiting" })[] = (
+    [
+      [right, "coming"],
+      [right, "waiting"],
+      [left, "waiting"],
+      [left, "coming"],
+    ] as const
+  )
     .map(([row, reply]) => ({
       key: `${row.id}:${reply}`,
       rowId: row.id,
@@ -758,22 +874,16 @@ function Donut({
       label: `${row.label} · ${reply === "coming" ? "vienen" : "sin respuesta"}`,
       count: row[reply],
       heads: headsOf(row[reply]),
+      color: colorOf(row.id, reply),
+      on: isOn(row.id, reply),
     }))
     .filter((part) => part.heads > 0);
-  const total = parts.reduce((sum, part) => sum + part.heads, 0);
-  const people = parts.reduce((sum, part) => sum + part.count.people, 0);
-  const babies = parts.reduce((sum, part) => sum + part.count.babies, 0);
-  const focus = parts.find((part) => part.key === hover) ?? null;
-  const sideOn = facets[group.facet];
-  const replyOn = facets.reply;
-  const filtered = sideOn.length > 0 || replyOn.length > 0;
-  const isOn = (part: DonutPart) => sideOn.includes(part.rowId) && (replyOn.length === 0 || replyOn.includes(part.reply));
-  const alone = (part: DonutPart) => sideOn.length === 1 && replyOn.length === 1 && isOn(part);
-  const select = (part: DonutPart) =>
+  const alone = (part: { rowId: string; reply: string; on: boolean }) =>
+    sideOn.length === 1 && replyOn.length === 1 && part.on;
+  const select = (key: string) => {
+    const part = parts.find((item) => item.key === key);
+    if (!part) return;
     onSet(alone(part) ? { [group.facet]: [], reply: [] } : { [group.facet]: [part.rowId], reply: [part.reply] });
-  const colorOf = (part: DonutPart) => {
-    const base = DONUT_COLORS[part.rowId] ?? "#a1a1aa";
-    return part.reply === "waiting" ? mixHex(base, "#ffffff", 0.45) : base;
   };
   const sideKey = (row: DonutRow) => {
     const on = sideOn.includes(row.id);
@@ -792,69 +902,20 @@ function Donut({
         <PersonIcon kind={DONUT_ICON[row.id]} />
         <span className="admin-donut-count" title="Vienen">
           <StatusIcon kind="check" />
-          <b>{formatHeads(row.coming)}</b>
+          <Heads count={row.coming} />
         </span>
         <span className="admin-donut-count is-wait" style={{ color: mixHex(color, "#ffffff", 0.45) }} title="Sin respuesta">
           <StatusIcon kind="clock" />
-          <b>{formatHeads(row.waiting)}</b>
+          <Heads count={row.waiting} />
         </span>
       </button>
     );
   };
-  let from = 0;
   return (
     <section className="admin-donut-group" aria-label={group.title}>
-      {sideKey(group.rows[0])}
-      <div className={`admin-donut${hover ? " has-hover" : ""}`}>
-        <svg viewBox="0 0 100 100" role="group" aria-label={`${group.title}: ${parts.map((part) => `${part.label} ${formatHeads(part.count)}`).join(", ")}`}>
-          <circle className="admin-donut-track" cx="50" cy="50" r="40" pathLength="100" />
-          {parts.map((part) => {
-            const share = (part.heads / total) * 100;
-            const gap = parts.length > 1 ? Math.min(0.8, share / 3) : 0;
-            const start = from;
-            from += share;
-            const on = isOn(part);
-            const dim = (filtered && !on) || (hover !== null && hover !== part.key);
-            return (
-              <circle
-                key={part.key}
-                className={`admin-donut-slice${on ? " is-on" : ""}${dim ? " is-dim" : ""}`}
-                cx="50"
-                cy="50"
-                r="40"
-                pathLength="100"
-                stroke={colorOf(part)}
-                strokeDasharray={`${Math.max(share - gap, 0.1)} ${100 - Math.max(share - gap, 0.1)}`}
-                strokeDashoffset={-(start + gap / 2)}
-                transform="rotate(-90 50 50)"
-                role="button"
-                tabIndex={0}
-                aria-pressed={on}
-                aria-label={`${part.label}: ${formatHeads(part.count)}. Filtrar la lista`}
-                onMouseEnter={() => setHover(part.key)}
-                onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(part.key)}
-                onBlur={() => setHover(null)}
-                onClick={() => select(part)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    select(part);
-                  }
-                }}
-              >
-                <title>{`${part.label}: ${formatHeads(part.count)}`}</title>
-              </circle>
-            );
-          })}
-        </svg>
-        <span className="admin-donut-total" aria-hidden="true">
-          {focus ? <small className="admin-donut-name">{focus.label}</small> : null}
-          <b>{focus ? focus.count.people : people}</b>
-          {(focus ? focus.count.babies : babies) ? <small>+{focus ? focus.count.babies : babies}</small> : null}
-        </span>
-      </div>
-      {sideKey(group.rows[1])}
+      {sideKey(left)}
+      <Ring title={group.title} parts={parts} filtered={sideOn.length > 0 || replyOn.length > 0} onSelect={select} />
+      {sideKey(right)}
     </section>
   );
 }

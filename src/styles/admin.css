@@ -203,7 +203,7 @@ a.admin-btn {
 
 .admin-widgets {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(210px, 1fr) minmax(330px, 1fr) minmax(0, 2fr);
   gap: 10px;
   padding: 14px 20px 8px;
 }
@@ -2058,8 +2058,9 @@ span.admin-sticker {
 
 /* Stats row: Respuesta (25%), Lista and Tipo donuts (25%), Filtros (50%) */
 .admin-donuts {
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(166px, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 6px 10px;
   align-content: start;
 }
@@ -2081,8 +2082,8 @@ span.admin-sticker {
   justify-items: center;
   align-content: center;
   gap: 5px;
-  min-width: 36px;
-  padding: 6px 3px;
+  min-width: 0;
+  padding: 6px 2px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -2112,8 +2113,8 @@ span.admin-sticker {
 .admin-donut {
   position: relative;
   flex: none;
-  width: 80px;
-  height: 80px;
+  width: var(--ring, 80px);
+  height: var(--ring, 80px);
 }
 
 .admin-donut svg {
@@ -2371,4 +2372,150 @@ span.admin-sticker {
 
 .admin-filter-tag .admin-opt-dot {
   margin-right: -1px;
+}
+
+/* The two donuts always sit side by side: the ring and the text shrink with the card. */
+.admin-donuts {
+  --ring: clamp(46px, 17cqw, 80px);
+}
+
+.admin-donuts .admin-donut-key > svg {
+  width: clamp(18px, 6.4cqw, 26px);
+  height: auto;
+}
+
+.admin-donuts .admin-donut-count {
+  font-size: clamp(11px, 3.2cqw, 13px);
+}
+
+.admin-donuts .admin-donut-count svg {
+  width: clamp(10px, 3cqw, 13px);
+  height: auto;
+}
+
+.admin-donuts .admin-donut-total b {
+  font-size: clamp(13px, 5.2cqw, 18px);
+}
+
+.admin-donuts .admin-donut-total small {
+  font-size: clamp(9px, 2.8cqw, 11px);
+}
+
+.admin-donuts .admin-donut-total .admin-donut-name {
+  max-width: calc(var(--ring) * 0.7);
+  font-size: clamp(8px, 2.6cqw, 10.5px);
+}
+
+.admin-heads-baby {
+  margin-left: 2px;
+  font-size: 0.78em;
+  font-weight: 500;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+/* Respuesta: a ring with the three counts on its right */
+.admin-reply {
+  container-type: inline-size;
+  --ring: clamp(64px, 40cqw, 92px);
+}
+
+.admin-reply-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-reply-counts {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-reply-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.admin-reply-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-reply-count b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reply-count svg {
+  width: 15px;
+  height: 15px;
+}
+
+.admin-desk .admin-reply-count:hover,
+.admin-desk .admin-reply-count.is-on {
+  background: #f4f4f5;
+}
+
+.admin-info {
+  position: relative;
+  display: inline-flex;
+}
+
+.admin-info-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: help;
+}
+
+.admin-info-btn:hover,
+.admin-info-btn:focus-visible {
+  color: var(--ad-ink);
+  outline: none;
+}
+
+.admin-info-tip {
+  position: absolute;
+  z-index: 20;
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+  display: none;
+  gap: 2px;
+  min-width: max-content;
+  padding: 8px 10px;
+  border: 1px solid var(--ad-line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(24, 24, 27, 0.12);
+  font-size: 12px;
+  color: #3f3f46;
+}
+
+.admin-info:hover .admin-info-tip,
+.admin-info:focus-within .admin-info-tip {
+  display: grid;
+}
+
+.admin-info-tip b {
+  color: var(--ad-ink);
+  font-weight: 600;
 }
