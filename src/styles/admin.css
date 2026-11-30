@@ -1959,13 +1959,14 @@ span.admin-sticker {
 
 .admin-donut-group {
   display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 8px;
 }
 
 .admin-donut-group h3 {
-  justify-self: start;
+  grid-column: 1 / -1;
   margin: 0;
   font-size: 12px;
   font-weight: 600;
@@ -1974,16 +1975,16 @@ span.admin-sticker {
 
 .admin-donut {
   position: relative;
-  width: 88px;
-  height: 88px;
+  width: 76px;
+  height: 76px;
 }
 
 .admin-donut-ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 13px), #000 calc(100% - 12px));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 11px), #000 calc(100% - 10px));
 }
 
 .admin-donut-total {
@@ -1996,7 +1997,7 @@ span.admin-sticker {
 }
 
 .admin-donut-total b {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--ad-ink);
   font-variant-numeric: tabular-nums;
@@ -2019,7 +2020,7 @@ span.admin-sticker {
 
 .admin-donut-caption li {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
   white-space: nowrap;
 }
@@ -2039,19 +2040,19 @@ span.admin-sticker {
 }
 
 .admin-filter-rows {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
 }
 
 .admin-filter-row {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  align-items: start;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .admin-filter-label {
-  padding-top: 5px;
   color: var(--ad-muted);
   font-size: 12px;
   font-weight: 600;
@@ -2065,7 +2066,7 @@ span.admin-sticker {
 
 .admin-chip {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 11px;
   border: 1px solid var(--ad-line-strong);
   border-radius: 999px;
   background: #fff;
@@ -2117,4 +2118,77 @@ span.admin-sticker {
   .admin-widgets {
     grid-template-columns: 1fr;
   }
+}
+
+/* Hotel: a compact button that opens a checklist */
+.admin-chip-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 190px;
+}
+
+.admin-chip-menu span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-filter-pop {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  width: 250px;
+  box-sizing: border-box;
+  padding: 6px;
+  border: 1px solid var(--ad-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(24, 24, 27, 0.16);
+}
+
+.admin-filter-pop button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #3f3f46;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-filter-pop button:hover {
+  background: #f4f4f5;
+}
+
+.admin-filter-pop .admin-pop-check {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #a1a1aa;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.admin-filter-pop button.is-on .admin-pop-check {
+  border-color: #18181b;
+  background: #18181b;
+}
+
+.admin-filter-pop button.is-on .admin-pop-check::after {
+  content: "";
+  width: 7px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 1.7px solid #fff;
+  border-bottom: 1.7px solid #fff;
+  transform: rotate(-45deg);
 }

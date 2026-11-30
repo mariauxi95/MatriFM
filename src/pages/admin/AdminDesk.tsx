@@ -667,12 +667,100 @@ const FILTER_GROUPS: FilterGroup[] = [
     ],
   },
   { id: "kids", label: "Niños", options: [{ value: "yes", label: "Con niños" }] },
-  {
-    id: "hotel",
-    label: "Hotel",
-    options: [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }],
-  },
 ];
+
+const HOTEL_CHOICES = [...hotelOptions.map((hotel) => ({ value: hotel.id, label: hotel.name })), { value: "none", label: "Sin hotel" }];
+
+// Hotel: one compact button that opens a checklist, so six hotels do not take extra rows.
+function HotelFilter({ selected, onToggle }: { selected: string[]; onToggle: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState({ top: 0, left: 0 });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function close(event: Event) {
+      const target = event.target as Node;
+      if (pop.current?.contains(target) || trigger.current?.contains(target)) return;
+      setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open]);
+
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = trigger.current?.getBoundingClientRect();
+    if (rect) {
+      const width = 250;
+      const height = 40 + HOTEL_CHOICES.length * 34;
+      setPlace({
+        top: rect.bottom + 6 + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : rect.bottom + 6,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      });
+    }
+    setOpen(true);
+  }
+
+  const names = HOTEL_CHOICES.filter((choice) => selected.includes(choice.value)).map((choice) => choice.label);
+  const label = names.length === 0 ? "Todos" : names.length === 1 ? names[0] : `${names.length} hoteles`;
+  return (
+    <div className="admin-filter-row" role="group" aria-label="Hotel">
+      <span className="admin-filter-label">Hotel</span>
+      <button
+        ref={trigger}
+        type="button"
+        className={`admin-chip admin-chip-menu${names.length ? " is-on" : ""}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={toggle}
+      >
+        <span>{label}</span>
+        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open ? (
+        <div ref={pop} className="admin-filter-pop" role="listbox" aria-label="Hotel" aria-multiselectable="true" style={{ top: place.top, left: place.left }}>
+          {HOTEL_CHOICES.map((choice) => {
+            const on = selected.includes(choice.value);
+            return (
+              <button
+                key={choice.value}
+                type="button"
+                role="option"
+                aria-selected={on}
+                className={on ? "is-on" : ""}
+                onClick={() => onToggle(choice.value)}
+              >
+                <span className="admin-pop-check" aria-hidden="true" />
+                {choice.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 // The filters card: one labeled row per group, chips that can be mixed freely.
 function FiltersCard({
@@ -717,6 +805,7 @@ function FiltersCard({
             </span>
           </div>
         ))}
+        <HotelFilter selected={facets.hotel} onToggle={(value) => onToggle("hotel", value)} />
       </div>
     </article>
   );
