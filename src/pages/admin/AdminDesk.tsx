@@ -453,6 +453,9 @@ export function AdminDesk({
         <DeskWidgets
           desk={desk}
           shown={visible}
+          matchRow={(row, f) =>
+            matchesFacets(row, f, { inviteSent: inviteSent(row.household), lodging: lodgingValue(row.household) })
+          }
           facets={facets}
           onToggle={toggleFacet}
           onSet={(patch) => setFacets((current) => ({ ...current, ...patch }))}
@@ -570,6 +573,7 @@ function NavIcon({ name }: { name: "guests" | "replies" | "gifts" | "tours" | "t
 function DeskWidgets({
   desk,
   shown,
+  matchRow,
   facets,
   onToggle,
   onSet,
@@ -577,12 +581,25 @@ function DeskWidgets({
 }: {
   desk: ReturnType<typeof buildDesk>;
   shown: ReturnType<typeof buildDesk>;
+  /** Does an invitation pass these filters? Used to count each card with the others' filters applied. */
+  matchRow: (row: ReturnType<typeof buildDesk>[number], facets: Facets) => boolean;
   facets: Facets;
   onToggle: (id: FacetId, value: string) => void;
   onSet: (patch: Partial<Facets>) => void;
   onClear: () => void;
 }) {
-  const comingAges = ageHeadcount(desk, "coming");
+  // Each card follows every filter except its own, so it can still be used to change that filter:
+  // Respuesta ignores the reply filter; Lista and Tipo ignore their own grouping and the reply
+  // (they show both replies). Search is not applied: the cards describe the invitations, not the search.
+  const within = (ignore: FacetId[]) => {
+    const relaxed = { ...facets };
+    for (const id of ignore) relaxed[id] = [];
+    return desk.filter((row) => matchRow(row, relaxed));
+  };
+  const forReply = within(["reply"]);
+  const forSide = within(["side", "reply"]);
+  const forKind = within(["kind", "reply"]);
+  const comingAges = ageHeadcount(forReply, "coming");
   const replies = (
     [
       ["coming", "Vienen"],
@@ -592,23 +609,28 @@ function DeskWidgets({
   ).map(([id, label]) => ({
     id,
     label,
-    count: memberHeadcount(desk, (row) => row.reply === id),
+    count: memberHeadcount(forReply, (row) => row.reply === id),
   }));
   // For each person-grouping: who is coming and who has not answered. People who declined drop
   // out, so the donut shrinks with every cancellation until it is the exact guest count.
-  const rowOf = (test: (row: (typeof desk)[number]) => boolean, id: string, label: string): DonutRow => ({
+  const rowOf = (
+    rows: typeof desk,
+    test: (row: (typeof desk)[number]) => boolean,
+    id: string,
+    label: string,
+  ): DonutRow => ({
     id,
     label,
-    coming: memberHeadcount(desk, (row) => test(row) && row.reply === "coming"),
-    waiting: memberHeadcount(desk, (row) => test(row) && row.reply === "waiting"),
+    coming: memberHeadcount(rows, (row) => test(row) && row.reply === "coming"),
+    waiting: memberHeadcount(rows, (row) => test(row) && row.reply === "waiting"),
   });
   const sides: DonutRow[] = [
-    rowOf((row) => row.household.side === "fer", "fer", "Fer"),
-    rowOf((row) => row.household.side === "maru", "maru", "Maru"),
+    rowOf(forSide, (row) => row.household.side === "fer", "fer", "Fer"),
+    rowOf(forSide, (row) => row.household.side === "maru", "maru", "Maru"),
   ];
   const kinds: DonutRow[] = [
-    rowOf((row) => row.household.kind === "familia", "familia", "Familia"),
-    rowOf((row) => row.household.kind === "amigos", "amigos", "Amigos"),
+    rowOf(forKind, (row) => row.household.kind === "familia", "familia", "Familia"),
+    rowOf(forKind, (row) => row.household.kind === "amigos", "amigos", "Amigos"),
   ];
 
   return (
