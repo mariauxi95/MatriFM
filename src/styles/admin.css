@@ -35,7 +35,7 @@
   height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 176px minmax(0, 1fr);
   background: var(--ad-bg);
   color: var(--ad-ink);
   font-family: var(--ad-font);
@@ -50,6 +50,46 @@
   flex-direction: column;
   padding: 18px 12px 14px;
   min-height: 0;
+}
+
+.admin-nav-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 18px;
+}
+
+.admin-nav-head .admin-brand {
+  padding: 0 0 0 8px;
+}
+
+.admin-nav-toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: pointer;
+}
+
+.admin-nav-toggle:hover {
+  background: #27272a;
+  color: #fafafa;
+}
+
+.admin-nav-mark {
+  display: none;
+  line-height: 0;
+}
+
+.admin-nav-mark svg {
+  display: block;
 }
 
 .admin-brand {
@@ -1497,7 +1537,7 @@ button.admin-widget {
 
 .admin-gift-register {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(166px, 1fr));
   gap: 10px 12px;
   margin: 12px 20px 0;
   padding: 12px;
@@ -1739,7 +1779,74 @@ button.admin-widget {
   font-size: 12px;
 }
 
+/* Collapsed menu: a slim rail with one mark per page. */
+.admin-desk.nav-collapsed {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.admin-desk.nav-collapsed .admin-nav {
+  padding: 14px 8px;
+  align-items: center;
+}
+
+.admin-desk.nav-collapsed .admin-nav-head {
+  padding-bottom: 14px;
+}
+
+.admin-desk.nav-collapsed .admin-brand,
+.admin-desk.nav-collapsed .admin-nav-text {
+  display: none;
+}
+
+.admin-desk.nav-collapsed .admin-nav-mark {
+  display: inline;
+}
+
+.admin-desk.nav-collapsed .admin-nav-item,
+.admin-desk.nav-collapsed .admin-nav .admin-btn {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.admin-desk.nav-collapsed .admin-nav-foot {
+  gap: 6px;
+}
+
 @media (max-width: 860px) {
+  .admin-nav-toggle {
+    display: none;
+  }
+
+  .admin-desk.nav-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-desk.nav-collapsed .admin-brand,
+  .admin-desk.nav-collapsed .admin-nav-text {
+    display: block;
+  }
+
+  .admin-desk.nav-collapsed .admin-nav-mark {
+    display: none;
+  }
+
+  .admin-desk.nav-collapsed .admin-nav-item,
+  .admin-desk.nav-collapsed .admin-nav .admin-btn {
+    width: auto;
+    height: auto;
+    padding: 8px 10px;
+  }
+
+  .admin-nav-head {
+    padding-bottom: 0;
+  }
+
   .admin-desk {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
@@ -1952,32 +2059,61 @@ span.admin-sticker {
 /* Stats row: Respuesta (25%), Lista and Tipo donuts (25%), Filtros (50%) */
 .admin-donuts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(166px, 1fr));
   gap: 6px 10px;
   align-content: start;
+}
+
+.admin-donuts > header {
+  grid-column: 1 / -1;
 }
 
 .admin-donut-group {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: center;
+  gap: 3px;
   min-width: 0;
 }
 
-.admin-donut-group h3 {
-  align-self: flex-start;
-  margin: 0;
-  font-size: 12px;
+.admin-donut-key {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 36px;
+  padding: 6px 3px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.admin-desk .admin-donut-key:hover,
+.admin-desk .admin-donut-key.is-on {
+  background: #f4f4f5;
+}
+
+.admin-donut-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.admin-donut-count b {
   font-weight: 600;
-  color: var(--ad-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .admin-donut {
   position: relative;
   flex: none;
-  width: 92px;
-  height: 92px;
+  width: 80px;
+  height: 80px;
 }
 
 .admin-donut svg {
