@@ -676,6 +676,55 @@ function mixHex(color: string, into: string, amount: number) {
   return `#${[1, 3, 5].map((at) => Math.round(channel(color, at) * (1 - amount) + channel(into, at) * amount).toString(16).padStart(2, "0")).join("")}`;
 }
 
+const DONUT_ICON: Record<string, "groom" | "bride" | "family" | "friends"> = {
+  fer: "groom",
+  maru: "bride",
+  familia: "family",
+  amigos: "friends",
+};
+
+function PersonIcon({ kind }: { kind: "groom" | "bride" | "family" | "friends" }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" {...common}>
+      {kind === "groom" ? (
+        <>
+          <circle cx="12" cy="6.5" r="3" />
+          <path d="M5.5 21v-3.5A4.5 4.5 0 0 1 10 13h4a4.5 4.5 0 0 1 4.5 4.5V21" />
+          <path d="M12 15.4 9.6 14v2.8ZM12 15.4l2.4-1.4v2.8Z" />
+        </>
+      ) : kind === "bride" ? (
+        <>
+          <circle cx="12" cy="8" r="2.4" />
+          <path d="M6.8 13C5.6 7.6 8 3 12 3s6.4 4.6 5.2 10" />
+          <path d="M10 11.2 6.4 21h11.2L14 11.2" />
+        </>
+      ) : kind === "family" ? (
+        <>
+          <circle cx="8" cy="6" r="2.4" />
+          <circle cx="16.5" cy="6" r="2.4" />
+          <circle cx="12.2" cy="13.4" r="1.9" />
+          <path d="M3.6 20v-3a3.6 3.6 0 0 1 3.6-3.6h1.6M20.4 20v-3a3.6 3.6 0 0 0-3.6-3.6h-1.6M9.6 21v-2.6a2.6 2.6 0 0 1 5.2 0V21" />
+        </>
+      ) : (
+        <>
+          <circle cx="8.2" cy="7" r="2.8" />
+          <circle cx="15.8" cy="7" r="2.8" />
+          <path d="M3 20v-2.5A4 4 0 0 1 7 13.5h2.4M21 20v-2.5a4 4 0 0 0-4-4h-2.4M9.4 13.5 12 16l2.6-2.5" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function StatusIcon({ kind }: { kind: "check" | "clock" }) {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === "check" ? <path d="M3 8.5 6.5 12 13 4.5" /> : <><circle cx="8" cy="8" r="5.8" /><path d="M8 4.8V8l2.2 1.4" /></>}
+    </svg>
+  );
+}
+
 // One donut. Each person-grouping (Fer / Maru, or Familia / Amigos) has two slices: those who are
 // coming, in full color, and those who have not answered, greyed out. The total in the middle is
 // everyone who is coming or still undecided, so it falls as people cancel. There is no legend:
@@ -720,9 +769,36 @@ function Donut({
     const base = DONUT_COLORS[part.rowId] ?? "#a1a1aa";
     return part.reply === "waiting" ? mixHex(base, "#ffffff", 0.45) : base;
   };
+  const sideKey = (row: DonutRow) => {
+    const on = sideOn.includes(row.id);
+    const color = DONUT_COLORS[row.id];
+    return (
+      <button
+        key={row.id}
+        type="button"
+        className={`admin-donut-key${on ? " is-on" : ""}`}
+        style={{ color }}
+        aria-pressed={on}
+        title={row.label}
+        aria-label={`${row.label}: ${formatHeads(row.coming)} vienen, ${formatHeads(row.waiting)} sin respuesta. Filtrar la lista`}
+        onClick={() => onToggle(group.facet, row.id)}
+      >
+        <PersonIcon kind={DONUT_ICON[row.id]} />
+        <span className="admin-donut-count" title="Vienen">
+          <StatusIcon kind="check" />
+          <b>{formatHeads(row.coming)}</b>
+        </span>
+        <span className="admin-donut-count is-wait" style={{ color: mixHex(color, "#ffffff", 0.45) }} title="Sin respuesta">
+          <StatusIcon kind="clock" />
+          <b>{formatHeads(row.waiting)}</b>
+        </span>
+      </button>
+    );
+  };
   let from = 0;
   return (
     <section className="admin-donut-group" aria-label={group.title}>
+      {sideKey(group.rows[0])}
       <div className={`admin-donut${hover ? " has-hover" : ""}`}>
         <svg viewBox="0 0 100 100" role="group" aria-label={`${group.title}: ${parts.map((part) => `${part.label} ${formatHeads(part.count)}`).join(", ")}`}>
           <circle className="admin-donut-track" cx="50" cy="50" r="40" pathLength="100" />
@@ -772,27 +848,7 @@ function Donut({
           {(focus ? focus.count.babies : babies) ? <small>+{focus ? focus.count.babies : babies}</small> : null}
         </span>
       </div>
-      <div className="admin-donut-keys">
-        {group.rows
-          .map((row) => {
-            const on = sideOn.includes(row.id);
-            return (
-              <button
-                key={row.id}
-                type="button"
-                className={`admin-donut-key${on ? " is-on" : ""}`}
-                style={{ color: DONUT_COLORS[row.id] }}
-                aria-pressed={on}
-                aria-label={`${row.label}: ${formatHeads(row.coming)} vienen, ${formatHeads(row.waiting)} sin respuesta. Filtrar la lista`}
-                onClick={() => onToggle(group.facet, row.id)}
-              >
-                <b className="is-in">{formatHeads(row.coming)}</b>
-                <span className="admin-donut-key-name">{row.label}</span>
-                <b className="is-wait">{formatHeads(row.waiting)}</b>
-              </button>
-            );
-          })}
-      </div>
+      {sideKey(group.rows[1])}
     </section>
   );
 }
