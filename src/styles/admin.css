@@ -2755,3 +2755,24 @@ span.admin-sticker {
   color: #a1a1aa;
   font-style: normal;
 }
+
+/* Respuesta: ring, then the coming headline, then the other two counts stacked on the right */
+.admin-reply-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-reply-big {
+  font-size: clamp(22px, 7.5cqw, 34px);
+}
+
+.admin-reply-others {
+  flex: none;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.admin-reply-body {
+  gap: 8px;
+}

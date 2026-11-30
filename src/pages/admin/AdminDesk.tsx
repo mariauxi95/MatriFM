@@ -633,7 +633,7 @@ function DeskWidgets({
               .filter((part) => part.heads > 0)}
             onSelect={(id) => onToggle("reply", id)}
           />
-          <div className="admin-reply-counts">
+          <>
             <button
               type="button"
               className={`admin-reply-main${facets.reply.includes("coming") ? " is-on" : ""}`}
@@ -671,7 +671,7 @@ function DeskWidgets({
                 </button>
               ))}
             </div>
-          </div>
+          </>
         </div>
       </article>
 
