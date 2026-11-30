@@ -581,24 +581,20 @@ function DeskWidgets({
 }: {
   desk: ReturnType<typeof buildDesk>;
   shown: ReturnType<typeof buildDesk>;
-  /** Does an invitation pass these filters? Used to count each card with the others' filters applied. */
+  /** Does an invitation pass these filters? Cards count only the invitations that pass them all. */
   matchRow: (row: ReturnType<typeof buildDesk>[number], facets: Facets) => boolean;
   facets: Facets;
   onToggle: (id: FacetId, value: string) => void;
   onSet: (patch: Partial<Facets>) => void;
   onClear: () => void;
 }) {
-  // Each card follows every filter except its own, so it can still be used to change that filter:
-  // Respuesta ignores the reply filter; Lista and Tipo ignore their own grouping and the reply
-  // (they show both replies). Search is not applied: the cards describe the invitations, not the search.
-  const within = (ignore: FacetId[]) => {
-    const relaxed = { ...facets };
-    for (const id of ignore) relaxed[id] = [];
-    return desk.filter((row) => matchRow(row, relaxed));
-  };
-  const forReply = within(["reply"]);
-  const forSide = within(["side", "reply"]);
-  const forKind = within(["kind", "reply"]);
+  // Every card counts only the invitations that pass all the filters, so the cards always agree with
+  // the list. Click an icon or count again to clear its filter and see the rest. Search is not applied:
+  // the cards describe the invitations, not the search.
+  const matching = desk.filter((row) => matchRow(row, facets));
+  const forReply = matching;
+  const forSide = matching;
+  const forKind = matching;
   const comingAges = ageHeadcount(forReply, "coming");
   const replies = (
     [
