@@ -35,7 +35,7 @@
   height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 176px minmax(0, 1fr);
   background: var(--ad-bg);
   color: var(--ad-ink);
   font-family: var(--ad-font);
@@ -50,6 +50,41 @@
   flex-direction: column;
   padding: 18px 12px 14px;
   min-height: 0;
+}
+
+.admin-nav-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 18px;
+}
+
+.admin-nav-head .admin-brand {
+  padding: 0 0 0 8px;
+}
+
+.admin-nav-toggle {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: pointer;
+}
+
+.admin-nav-toggle:hover {
+  background: #27272a;
+  color: #fafafa;
+}
+
+.admin-nav-mark {
+  display: none;
 }
 
 .admin-brand {
@@ -1739,7 +1774,74 @@ button.admin-widget {
   font-size: 12px;
 }
 
+/* Collapsed menu: a slim rail with one mark per page. */
+.admin-desk.nav-collapsed {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+.admin-desk.nav-collapsed .admin-nav {
+  padding: 14px 8px;
+  align-items: center;
+}
+
+.admin-desk.nav-collapsed .admin-nav-head {
+  padding-bottom: 14px;
+}
+
+.admin-desk.nav-collapsed .admin-brand,
+.admin-desk.nav-collapsed .admin-nav-text {
+  display: none;
+}
+
+.admin-desk.nav-collapsed .admin-nav-mark {
+  display: inline;
+}
+
+.admin-desk.nav-collapsed .admin-nav-item,
+.admin-desk.nav-collapsed .admin-nav .admin-btn {
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+.admin-desk.nav-collapsed .admin-nav-foot {
+  gap: 6px;
+}
+
 @media (max-width: 860px) {
+  .admin-nav-toggle {
+    display: none;
+  }
+
+  .admin-desk.nav-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-desk.nav-collapsed .admin-brand,
+  .admin-desk.nav-collapsed .admin-nav-text {
+    display: block;
+  }
+
+  .admin-desk.nav-collapsed .admin-nav-mark {
+    display: none;
+  }
+
+  .admin-desk.nav-collapsed .admin-nav-item,
+  .admin-desk.nav-collapsed .admin-nav .admin-btn {
+    width: auto;
+    height: auto;
+    padding: 8px 10px;
+  }
+
+  .admin-nav-head {
+    padding-bottom: 0;
+  }
+
   .admin-desk {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;

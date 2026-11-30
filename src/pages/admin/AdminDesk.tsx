@@ -195,6 +195,24 @@ export function AdminDesk({
     return hotelOptions.find((hotel) => hotel.id === lodging)?.name ?? "Sin hotel";
   }
 
+  const [navCollapsed, setNavCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("fm-admin-nav") === "1";
+    } catch {
+      return false;
+    }
+  });
+  function toggleNav() {
+    setNavCollapsed((value) => {
+      try {
+        localStorage.setItem("fm-admin-nav", value ? "0" : "1");
+      } catch {
+        /* the choice just won't be remembered */
+      }
+      return !value;
+    });
+  }
+
   const [remindingId, setRemindingId] = useState<string | null>(null);
   const [reminderError, setReminderError] = useState("");
 
@@ -240,62 +258,95 @@ export function AdminDesk({
   }
 
   return (
-    <main className={`admin-desk${tab === "guests" && (selected || creating) ? " has-panel" : ""}`}>
+    <main
+      className={`admin-desk${tab === "guests" && (selected || creating) ? " has-panel" : ""}${navCollapsed ? " nav-collapsed" : ""}`}
+    >
       <aside className="admin-nav">
-        <div className="admin-brand">
-          <strong>Matri FM</strong>
-          <span>Admin</span>
+        <div className="admin-nav-head">
+          <div className="admin-brand">
+            <strong>Matri FM</strong>
+            <span>Admin</span>
+          </div>
+          <button
+            type="button"
+            className="admin-nav-toggle"
+            onClick={toggleNav}
+            aria-expanded={!navCollapsed}
+            aria-label={navCollapsed ? "Mostrar el menú" : "Ocultar el menú"}
+            title={navCollapsed ? "Mostrar el menú" : "Ocultar el menú"}
+          >
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <path d="M3 4.5h14M3 10h14M3 15.5h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
         <button
           type="button"
           className={`admin-nav-item${tab === "guests" ? " is-current" : ""}`}
           aria-current={tab === "guests" ? "page" : undefined}
+          title="Invitados"
           onClick={() => setTab("guests")}
         >
-          Invitados
+          <span className="admin-nav-mark" aria-hidden="true">I</span>
+          <span className="admin-nav-text">Invitados</span>
         </button>
         <button
           type="button"
           className={`admin-nav-item${tab === "replies" ? " is-current" : ""}`}
           aria-current={tab === "replies" ? "page" : undefined}
+          title="Respuestas"
           onClick={() => setTab("replies")}
         >
-          Respuestas
+          <span className="admin-nav-mark" aria-hidden="true">R</span>
+          <span className="admin-nav-text">Respuestas</span>
         </button>
         {readOnly ? null : (
           <button
             type="button"
             className={`admin-nav-item${tab === "gifts" ? " is-current" : ""}`}
             aria-current={tab === "gifts" ? "page" : undefined}
+          title="Regalos"
             onClick={() => setTab("gifts")}
           >
-            Regalos
+            <span className="admin-nav-mark" aria-hidden="true">G</span>
+            <span className="admin-nav-text">Regalos</span>
           </button>
         )}
         <button
           type="button"
           className={`admin-nav-item${tab === "tours" ? " is-current" : ""}`}
           aria-current={tab === "tours" ? "page" : undefined}
+          title="Tours"
           onClick={() => setTab("tours")}
         >
-          Tours
+          <span className="admin-nav-mark" aria-hidden="true">T</span>
+          <span className="admin-nav-text">Tours</span>
         </button>
         {readOnly ? null : (
           <button
             type="button"
             className={`admin-nav-item${tab === "transfers" ? " is-current" : ""}`}
             aria-current={tab === "transfers" ? "page" : undefined}
+          title="Transferencias"
             onClick={() => setTab("transfers")}
           >
-            Transferencias
+            <span className="admin-nav-mark" aria-hidden="true">$</span>
+            <span className="admin-nav-text">Transferencias</span>
           </button>
         )}
         <div className="admin-nav-foot">
-          <Link className="admin-btn admin-btn-ghost" to="/invite" onClick={onPreview}>
-            {onPreview ? "Vista previa de la invitación" : "Ver invitación"}
+          <Link
+            className="admin-btn admin-btn-ghost"
+            to="/invite"
+            onClick={onPreview}
+            title={onPreview ? "Vista previa de la invitación" : "Ver invitación"}
+          >
+            <span className="admin-nav-mark" aria-hidden="true">↗</span>
+            <span className="admin-nav-text">{onPreview ? "Vista previa de la invitación" : "Ver invitación"}</span>
           </Link>
-          <button className="admin-btn admin-btn-ghost" type="button" onClick={onSignOut}>
-            Salir
+          <button className="admin-btn admin-btn-ghost" type="button" onClick={onSignOut} title="Salir">
+            <span className="admin-nav-mark" aria-hidden="true">⎋</span>
+            <span className="admin-nav-text">Salir</span>
           </button>
         </div>
       </aside>
