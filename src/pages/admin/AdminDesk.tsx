@@ -114,6 +114,7 @@ export function AdminDesk({
   const [lodgingId, setLodgingId] = useState<string | null>(null);
   const [nameOverride, setNameOverride] = useState<Record<string, string>>({});
   const [namingId, setNamingId] = useState<string | null>(null);
+  const [hideDeclined, setHideDeclined] = useState(false);
   const [tab, setTab] = useState<"guests" | "gifts" | "tours" | "transfers" | "replies">("guests");
 
   const desk = useMemo(
@@ -124,13 +125,16 @@ export function AdminDesk({
     .filter(
       (row) =>
         matchesFacets(row, facets, { inviteSent: inviteSent(row.household), lodging: lodgingValue(row.household) }) &&
-        matchesQuery(row, query),
+        matchesQuery(row, query) &&
+        // Hiding "No vienen" never fights an explicit Respuesta filter: if "No vienen" is chosen there, it shows.
+        !(hideDeclined && row.reply === "declined" && !facets.reply.includes("declined")),
     )
     .sort((a, b) => {
       const result = sortName(a).localeCompare(sortName(b), "es");
       return nameOrder === "az" ? result : -result;
     });
   const selected = readOnly ? null : (desk.find((row) => row.household.id === selectedId) ?? null);
+  const declinedCount = desk.filter((row) => row.reply === "declined").length;
   const peopleCount = visible.reduce((sum, row) => sum + deskGuests(row).length, 0);
 
   useEffect(() => {
@@ -423,6 +427,28 @@ export function AdminDesk({
             </p>
           </div>
           <div className="admin-top-actions">
+            <button
+              className={`admin-btn admin-btn-ghost admin-declined-toggle${hideDeclined ? " is-on" : ""}`}
+              type="button"
+              aria-pressed={hideDeclined}
+              disabled={declinedCount === 0}
+              title={hideDeclined ? "Mostrar las invitaciones que no vienen" : "Ocultar las invitaciones que no vienen"}
+              onClick={() => setHideDeclined((value) => !value)}
+            >
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                {hideDeclined ? (
+                  <>
+                    <path d="M2.5 10S5.2 4.8 10 4.8 17.5 10 17.5 10 14.8 15.2 10 15.2 2.5 10 2.5 10Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                    <circle cx="10" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.6" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M3 3l14 14M8.2 5.2A8 8 0 0 1 10 4.8c4.8 0 7.5 5.2 7.5 5.2a12.6 12.6 0 0 1-2.4 3M5.6 6.6A12.7 12.7 0 0 0 2.5 10s2.7 5.2 7.5 5.2c1.3 0 2.4-.4 3.4-.9M8.6 8.6a2.2 2.2 0 0 0 2.8 2.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </>
+                )}
+              </svg>
+              {hideDeclined ? `Mostrar No vienen (${declinedCount})` : "Ocultar No vienen"}
+            </button>
             <button className="admin-btn admin-btn-ghost" type="button" onClick={downloadExcel}>
               Descargar Excel
             </button>

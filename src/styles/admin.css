@@ -2796,3 +2796,21 @@ span.admin-sticker {
   height: 16px;
   stroke-width: 2.2;
 }
+
+.admin-declined-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-declined-toggle.is-on {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #9f1239;
+}
+
+.admin-declined-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
