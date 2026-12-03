@@ -1017,3 +1017,38 @@ export async function saveMyMemberEmail(memberId: string, email: string) {
   fail(error);
   return (data as string | null) ?? "";
 }
+
+// Bohemia room plan (planner can read) and stay payments (admins only).
+export type BohemiaPlan = { rooms: Record<string, string>; paid: Record<string, boolean> };
+
+export async function bohemiaLoad(includePaid: boolean): Promise<BohemiaPlan> {
+  const [rooms, paid] = await Promise.all([
+    supabase.from("bohemia_rooms").select("household_id, room_id"),
+    includePaid ? supabase.from("bohemia_payments").select("household_id") : Promise.resolve({ data: [], error: null }),
+  ]);
+  fail(rooms.error);
+  fail(paid.error);
+  return {
+    rooms: Object.fromEntries(((rooms.data ?? []) as { household_id: string; room_id: string }[]).map((row) => [row.household_id, row.room_id])),
+    paid: Object.fromEntries(((paid.data ?? []) as { household_id: string }[]).map((row) => [row.household_id, true])),
+  };
+}
+
+export async function bohemiaSetRoom(householdId: string, room: string | null): Promise<void> {
+  const { error } = room
+    ? await supabase.from("bohemia_rooms").upsert({ household_id: householdId, room_id: room, updated_at: new Date().toISOString() })
+    : await supabase.from("bohemia_rooms").delete().eq("household_id", householdId);
+  fail(error);
+}
+
+export async function bohemiaClearRooms(): Promise<void> {
+  const { error } = await supabase.from("bohemia_rooms").delete().neq("room_id", "");
+  fail(error);
+}
+
+export async function bohemiaSetPaid(householdId: string, paid: boolean): Promise<void> {
+  const { error } = paid
+    ? await supabase.from("bohemia_payments").upsert({ household_id: householdId })
+    : await supabase.from("bohemia_payments").delete().eq("household_id", householdId);
+  fail(error);
+}
