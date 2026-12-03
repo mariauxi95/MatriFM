@@ -3130,3 +3130,38 @@ span.admin-sticker {
     max-height: none;
   }
 }
+
+/* Bohemia: paid stays get a light gold card; the coin button toggles it. */
+.admin-hh-card.is-paid {
+  background: #fbf3d6;
+  border-color: #e6cf7a;
+}
+
+.admin-hh-pay {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: transparent;
+  color: #a1a1aa;
+  cursor: pointer;
+}
+
+.admin-hh-pay:hover {
+  color: #8a6a00;
+  background: #f6e7a8;
+}
+
+.admin-hh-pay.is-on {
+  color: #7a5b00;
+  background: #f2d86b;
+  border-color: #d9b93c;
+}
+
+.admin-rooms.is-readonly .admin-hh-card {
+  cursor: default;
+}

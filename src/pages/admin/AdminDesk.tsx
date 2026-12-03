@@ -407,6 +407,7 @@ export function AdminDesk({
           desk={desk}
           lodgingOf={(row) => lodgingValue(row.household)}
           nameOf={(row) => householdName(row.household)}
+          readOnly={readOnly}
         />
       ) : tab === "replies" ? (
         <AdminReplies desk={desk} onReload={onReload} readOnly={readOnly} />

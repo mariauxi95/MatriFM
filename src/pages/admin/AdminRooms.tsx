@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { bohemiaClearRooms, bohemiaLoad, bohemiaSetPaid, bohemiaSetRoom } from "../../lib/sheets";
 import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 
 // Rooms at Bohemia Beach. Capacity is counted in people, never in invitations.
@@ -18,18 +19,7 @@ const ROOMS: Room[] = [
 ];
 
 const SIDE_COLORS: Record<string, string> = { fer: "#457143", maru: "#e86a5b" };
-const STORAGE_KEY = "fm-bohemia-rooms-v1";
-
 type Assignments = Record<string, string>;
-
-function loadAssignments(): Assignments {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
-    return parsed && typeof parsed === "object" ? (parsed as Assignments) : {};
-  } catch {
-    return {};
-  }
-}
 
 type Stay = {
   id: string;
@@ -51,6 +41,15 @@ function PersonGlyph() {
   );
 }
 
+function CoinGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="6" />
+      <path d="M9.8 6.2C9.4 5.6 8.8 5.3 8 5.3c-1 0-1.7.5-1.7 1.2 0 1.8 3.6.8 3.6 2.6 0 .8-.8 1.4-1.9 1.4-.8 0-1.5-.3-1.9-1M8 4v1.3M8 10.7V12" />
+    </svg>
+  );
+}
+
 function ClockGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -64,13 +63,19 @@ export function AdminRooms({
   desk,
   lodgingOf,
   nameOf,
+  readOnly = false,
 }: {
   desk: DeskHousehold[];
   /** The hotel an invitation is staying at ("bohemia", "gaelia", ...). */
   lodgingOf: (row: DeskHousehold) => string;
   nameOf: (row: DeskHousehold) => string;
+  /** The planner: can look at the plan but not change it, and never sees payments. */
+  readOnly?: boolean;
 }) {
-  const [assignments, setAssignments] = useState<Assignments>(loadAssignments);
+  const [assignments, setAssignments] = useState<Assignments>({});
+  const [paid, setPaid] = useState<Record<string, boolean>>({});
+  const [loaded, setLoaded] = useState(false);
+  const [problem, setProblem] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [overRoom, setOverRoom] = useState<string | null>(null);
@@ -112,23 +117,55 @@ export function AdminRooms({
   }, [assignments, stays]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(roomOf));
-    } catch {
-      /* the plan just won't be remembered */
-    }
-  }, [roomOf]);
+    let alive = true;
+    bohemiaLoad(!readOnly)
+      .then((plan) => {
+        if (!alive) return;
+        setAssignments(plan.rooms);
+        setPaid(plan.paid);
+        setLoaded(true);
+      })
+      .catch(() => alive && setProblem("No se pudo cargar el plan de habitaciones."));
+    return () => {
+      alive = false;
+    };
+  }, [readOnly]);
+
+  function saved(task: Promise<void>, undo: () => void) {
+    setProblem("");
+    task.catch(() => {
+      undo();
+      setProblem("No se pudo guardar el cambio. Se deshizo.");
+    });
+  }
+
+  function togglePaid(household: string) {
+    if (readOnly) return;
+    const next = !paid[household];
+    setPaid((current) => ({ ...current, [household]: next }));
+    saved(bohemiaSetPaid(household, next), () => setPaid((current) => ({ ...current, [household]: !next })));
+  }
 
   function place(household: string, room: string | null) {
+    setPicked(null);
+    setDragging(null);
+    setOverRoom(null);
+    if (readOnly || (roomOf[household] ?? null) === room) return;
+    const before = assignments[household];
+    const restore = () =>
+      setAssignments((current) => {
+        const next = { ...current };
+        if (before) next[household] = before;
+        else delete next[household];
+        return next;
+      });
     setAssignments((current) => {
       const next = { ...current };
       if (room) next[household] = room;
       else delete next[household];
       return next;
     });
-    setPicked(null);
-    setDragging(null);
-    setOverRoom(null);
+    saved(bohemiaSetRoom(household, room), restore);
   }
 
   const byRoom = (roomId: string) => stays.filter((stay) => roomOf[stay.id] === roomId);
@@ -149,12 +186,13 @@ export function AdminRooms({
   }
 
   function card(stay: Stay) {
+    const isPaid = Boolean(paid[stay.id]);
     const color = stay.side ? SIDE_COLORS[stay.side] : "#d4d4d8";
     return (
       <div
         key={stay.id}
-        className={`admin-hh-card${picked === stay.id ? " is-picked" : ""}${dragging === stay.id ? " is-dragging" : ""}`}
-        draggable
+        className={`admin-hh-card${picked === stay.id ? " is-picked" : ""}${dragging === stay.id ? " is-dragging" : ""}${isPaid ? " is-paid" : ""}`}
+        draggable={!readOnly}
         role="button"
         tabIndex={0}
         aria-pressed={picked === stay.id}
@@ -170,6 +208,7 @@ export function AdminRooms({
         }}
         onClick={(event) => {
           event.stopPropagation();
+          if (readOnly) return;
           setPicked((current) => (current === stay.id ? null : stay.id));
         }}
         onKeyDown={(event) => {
@@ -188,6 +227,23 @@ export function AdminRooms({
                 <ClockGlyph />
               </span>
             ) : null}
+            {readOnly ? null : (
+              <button
+                type="button"
+                className={`admin-hh-pay${isPaid ? " is-on" : ""}`}
+                aria-pressed={isPaid}
+                aria-label={isPaid ? `${stay.name}: pago recibido (quitar)` : `${stay.name}: marcar pago recibido`}
+                title={isPaid ? "Pago recibido" : "Marcar pago recibido"}
+                draggable={false}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  togglePaid(stay.id);
+                }}
+                onKeyDown={(event) => event.stopPropagation()}
+              >
+                <CoinGlyph />
+              </button>
+            )}
             <span className="admin-hh-count" title={`${stay.people} ${stay.people === 1 ? "persona" : "personas"}`}>
               <PersonGlyph />
               <b>{stay.people}</b>
@@ -246,26 +302,34 @@ export function AdminRooms({
   }
 
   return (
-    <section className="admin-main admin-rooms">
+    <section className={`admin-main admin-rooms${readOnly ? " is-readonly" : ""}`} aria-busy={!loaded}>
       <header className="admin-top">
         <div>
           <h1>Bohemia</h1>
           <p>
             {totalPeople} personas en {stays.length} invitaciones · {unplacedPeople} sin habitación · {totalCapacity} lugares
             {overRooms.length ? ` · ${overRooms.length} con sobrecupo` : ""}
+            {readOnly ? "" : ` · ${stays.filter((stay) => paid[stay.id]).length} de ${stays.length} pagaron`}
+            {readOnly ? " · solo lectura" : ""}
           </p>
+          {problem ? <p className="admin-error">{problem}</p> : null}
         </div>
         <div className="admin-top-actions">
-          <button
-            className="admin-btn admin-btn-ghost"
-            type="button"
-            disabled={Object.keys(roomOf).length === 0}
-            onClick={() => {
-              if (window.confirm("Se quitan todas las asignaciones de habitaciones.")) setAssignments({});
-            }}
-          >
-            Vaciar habitaciones
-          </button>
+          {readOnly ? null : (
+            <button
+              className="admin-btn admin-btn-ghost"
+              type="button"
+              disabled={Object.keys(roomOf).length === 0}
+              onClick={() => {
+                if (!window.confirm("Se quitan todas las asignaciones de habitaciones.")) return;
+                const before = assignments;
+                setAssignments({});
+                saved(bohemiaClearRooms(), () => setAssignments(before));
+              }}
+            >
+              Vaciar habitaciones
+            </button>
+          )}
         </div>
       </header>
       <div className="admin-rooms-body">
@@ -292,7 +356,7 @@ export function AdminRooms({
             )}
           </div>
           <p className="admin-rooms-hint">
-            Arrastra una invitación a una habitación. También puedes tocarla y luego tocar la habitación.
+            {readOnly ? "Vista de solo lectura." : "Arrastra una invitación a una habitación. También puedes tocarla y luego tocar la habitación."}
           </p>
         </aside>
         <div className="admin-rooms-map">
