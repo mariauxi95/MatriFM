@@ -8,6 +8,7 @@ import type { Contribution, PaymentSettings } from "../../types";
 import { AdminGifts } from "./AdminGifts";
 import { AdminPanel, CreateHousehold } from "./AdminPanel";
 import { AdminReplies } from "./AdminReplies";
+import { AdminRooms } from "./AdminRooms";
 import { AdminTours } from "./AdminTours";
 import { downloadGuestSheet } from "./excel";
 import {
@@ -115,7 +116,7 @@ export function AdminDesk({
   const [nameOverride, setNameOverride] = useState<Record<string, string>>({});
   const [namingId, setNamingId] = useState<string | null>(null);
   const [hideDeclined, setHideDeclined] = useState(false);
-  const [tab, setTab] = useState<"guests" | "gifts" | "tours" | "transfers" | "replies">("guests");
+  const [tab, setTab] = useState<"guests" | "gifts" | "tours" | "transfers" | "replies" | "rooms">("guests");
 
   const desk = useMemo(
     () => buildDesk(households, rsvps, contributions, reservations, signups),
@@ -349,6 +350,16 @@ export function AdminDesk({
           <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="tours" /></span>
           <span className="admin-nav-text">Tours</span>
         </button>
+        <button
+          type="button"
+          className={`admin-nav-item${tab === "rooms" ? " is-current" : ""}`}
+          aria-current={tab === "rooms" ? "page" : undefined}
+          title="Bohemia"
+          onClick={() => setTab("rooms")}
+        >
+          <span className="admin-nav-mark" aria-hidden="true"><NavIcon name="rooms" /></span>
+          <span className="admin-nav-text">Bohemia</span>
+        </button>
         {readOnly ? null : (
           <button
             type="button"
@@ -391,6 +402,12 @@ export function AdminDesk({
             </div>
           </div>
         </section>
+      ) : tab === "rooms" ? (
+        <AdminRooms
+          desk={desk}
+          lodgingOf={(row) => lodgingValue(row.household)}
+          nameOf={(row) => householdName(row.household)}
+        />
       ) : tab === "replies" ? (
         <AdminReplies desk={desk} onReload={onReload} readOnly={readOnly} />
       ) : tab === "gifts" && !readOnly ? (
@@ -579,13 +596,14 @@ export function AdminDesk({
   );
 }
 
-function NavIcon({ name }: { name: "guests" | "replies" | "gifts" | "tours" | "transfers" | "invite" | "exit" }) {
+function NavIcon({ name }: { name: "guests" | "replies" | "gifts" | "tours" | "transfers" | "rooms" | "invite" | "exit" }) {
   const paths: Record<typeof name, string> = {
     guests: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM20 20v-1.5a3.5 3.5 0 0 0-2.6-3.4M14.8 4.8a3.2 3.2 0 0 1 0 6.1",
     replies: "M4 5.5h16v10H9.5L5 19.5v-4H4ZM8.5 10.5l2.2 2.2 4.3-4.4",
     gifts: "M4 10h16v10H4ZM3 6.5h18V10H3ZM12 6.5V20M12 6.5C10.5 3.5 7 3.8 7.6 6.2M12 6.5c1.5-3 5-2.7 4.4-.3",
     tours: "M12 21s6.5-5.6 6.5-11a6.5 6.5 0 0 0-13 0C5.5 15.4 12 21 12 21ZM12 12.3a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8Z",
     transfers: "M4 8h14l-3.5-3.5M20 16H6l3.5 3.5",
+    rooms: "M3.5 5.5v14M3.5 15.5h17v4M20.5 15.5v-3.5a2.5 2.5 0 0 0-2.5-2.5H11v6M7.2 12.6a1.7 1.7 0 1 0 0-.1",
     invite: "M9 5H5v14h14v-4M13 4h7v7M20 4l-9 9",
     exit: "M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10",
   };
