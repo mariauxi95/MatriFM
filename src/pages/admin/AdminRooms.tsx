@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
-import { bohemiaClearRooms, bohemiaLoad, bohemiaSetPaid, bohemiaSetRoom } from "../../lib/sheets";
+import { bohemiaLoad, bohemiaSetPaid, bohemiaSetRoom } from "../../lib/sheets";
 import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 
 // Rooms at Bohemia Beach. Capacity is counted in people, never in invitations.
@@ -30,6 +30,10 @@ type Stay = {
   names: { name: string; age: string | null }[];
   side: string | null;
   waiting: boolean;
+  /** Said yes. */
+  coming: boolean;
+  /** Said no. Takes no place, but stays on the plan until someone frees the room. */
+  declined: boolean;
 };
 
 function PersonGlyph() {
@@ -79,19 +83,21 @@ export function AdminRooms({
   const [picked, setPicked] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [overRoom, setOverRoom] = useState<string | null>(null);
+  /** A room that just refused a card because it does not fit. */
+  const [refused, setRefused] = useState<string | null>(null);
 
-  // Everyone staying at Bohemia who has not said they are not coming.
-  const stays = useMemo<Stay[]>(
+  // Everyone staying at Bohemia.
+  const allStays = useMemo<Stay[]>(
     () =>
       desk
-        .filter((row) => lodgingOf(row) === "bohemia" && row.reply !== "declined")
+        .filter((row) => lodgingOf(row) === "bohemia")
         .map((row) => {
           const guests = deskGuests(row);
           const babies = guests.filter((guest) => guest.ageGroup === "baby").length;
           return {
             id: row.household.id,
             name: nameOf(row),
-            people: guests.length - babies,
+            people: row.reply === "declined" ? 0 : guests.length - babies,
             babies,
             names: guests.map((guest) => ({
               name: guest.fullName,
@@ -99,6 +105,8 @@ export function AdminRooms({
             })),
             side: row.household.side,
             waiting: row.reply === "waiting",
+            coming: row.reply === "coming",
+            declined: row.reply === "declined",
           };
         })
         .sort((a, b) => a.name.localeCompare(b.name, "es")),
@@ -107,14 +115,17 @@ export function AdminRooms({
 
   // An assignment only counts while its invitation still stays at Bohemia and its room exists.
   const roomOf = useMemo(() => {
-    const ids = new Set(stays.map((stay) => stay.id));
+    const ids = new Set(allStays.map((stay) => stay.id));
     const rooms = new Set(ROOMS.map((room) => room.id));
     const valid: Assignments = {};
     for (const [household, room] of Object.entries(assignments)) {
       if (ids.has(household) && rooms.has(room)) valid[household] = room;
     }
     return valid;
-  }, [assignments, stays]);
+  }, [assignments, allStays]);
+
+  // Someone who cancels leaves the pool, but stays in their room (in red) until the room is freed.
+  const stays = useMemo(() => allStays.filter((stay) => !stay.declined || roomOf[stay.id]), [allStays, roomOf]);
 
   useEffect(() => {
     let alive = true;
@@ -151,6 +162,19 @@ export function AdminRooms({
     setDragging(null);
     setOverRoom(null);
     if (readOnly || (roomOf[household] ?? null) === room) return;
+    if (room) {
+      // Only what fits goes in. A card that doesn't fit stays exactly where it was.
+      const target = ROOMS.find((item) => item.id === room);
+      const moving = allStays.find((stay) => stay.id === household);
+      const taken = allStays.filter((stay) => roomOf[stay.id] === room).reduce((sum, stay) => sum + stay.people, 0);
+      if (target && moving && taken + moving.people > target.capacity) {
+        const free = Math.max(0, target.capacity - taken);
+        setProblem(`${moving.name} (${moving.people}) no cabe en ${target.name}: ${free === 1 ? "queda 1 lugar" : `quedan ${free} lugares`}.`);
+        setRefused(room);
+        window.setTimeout(() => setRefused((current) => (current === room ? null : current)), 700);
+        return;
+      }
+    }
     const before = assignments[household];
     const restore = () =>
       setAssignments((current) => {
@@ -191,7 +215,8 @@ export function AdminRooms({
     return (
       <div
         key={stay.id}
-        className={`admin-hh-card${picked === stay.id ? " is-picked" : ""}${dragging === stay.id ? " is-dragging" : ""}${isPaid ? " is-paid" : ""}`}
+        className={`admin-hh-card${picked === stay.id ? " is-picked" : ""}${dragging === stay.id ? " is-dragging" : ""}${isPaid ? " is-paid" : ""}${stay.coming ? " is-coming" : ""}${stay.declined ? " is-declined" : ""}`}
+        style={stay.coming && stay.side ? { borderColor: color } : undefined}
         draggable={!readOnly}
         role="button"
         tabIndex={0}
@@ -218,7 +243,7 @@ export function AdminRooms({
           }
         }}
       >
-        <i className="admin-hh-side" style={{ background: color }} aria-hidden="true" />
+        <i className={`admin-hh-side${stay.waiting ? " is-waiting" : ""}`} style={{ background: color }} aria-hidden="true" />
         <div className="admin-hh-main">
           <div className="admin-hh-head">
             <span className="admin-hh-name">{stay.name}</span>
@@ -244,11 +269,14 @@ export function AdminRooms({
                 <CoinGlyph />
               </button>
             )}
-            <span className="admin-hh-count" title={`${stay.people} ${stay.people === 1 ? "persona" : "personas"}`}>
-              <PersonGlyph />
-              <b>{stay.people}</b>
-              {stay.babies ? <small>+{stay.babies}</small> : null}
-            </span>
+            {stay.declined ? <span className="admin-hh-no">No viene</span> : null}
+            {stay.declined ? null : (
+              <span className="admin-hh-count" title={`${stay.people} ${stay.people === 1 ? "persona" : "personas"}`}>
+                <PersonGlyph />
+                <b>{stay.people}</b>
+                {stay.babies ? <small>+{stay.babies}</small> : null}
+              </span>
+            )}
           </div>
           <ul className="admin-hh-people">
             {stay.names.map((guest, index) => (
@@ -271,7 +299,7 @@ export function AdminRooms({
     return (
       <div
         key={item.id}
-        className={`admin-room is-${item.group}${over ? " is-over" : used === item.capacity ? " is-full" : ""}${overRoom === item.id ? " is-target" : ""}${picked ? " can-drop" : ""}`}
+        className={`admin-room is-${item.group}${over ? " is-over" : used === item.capacity ? " is-full" : ""}${overRoom === item.id ? " is-target" : ""}${refused === item.id ? " is-refused" : ""}${picked ? " can-drop" : ""}`}
         onDragOver={(event) => {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
@@ -313,23 +341,6 @@ export function AdminRooms({
             {readOnly ? " · solo lectura" : ""}
           </p>
           {problem ? <p className="admin-error">{problem}</p> : null}
-        </div>
-        <div className="admin-top-actions">
-          {readOnly ? null : (
-            <button
-              className="admin-btn admin-btn-ghost"
-              type="button"
-              disabled={Object.keys(roomOf).length === 0}
-              onClick={() => {
-                if (!window.confirm("Se quitan todas las asignaciones de habitaciones.")) return;
-                const before = assignments;
-                setAssignments({});
-                saved(bohemiaClearRooms(), () => setAssignments(before));
-              }}
-            >
-              Vaciar habitaciones
-            </button>
-          )}
         </div>
       </header>
       <div className="admin-rooms-body">

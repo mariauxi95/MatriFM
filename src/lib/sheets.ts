@@ -1041,11 +1041,6 @@ export async function bohemiaSetRoom(householdId: string, room: string | null): 
   fail(error);
 }
 
-export async function bohemiaClearRooms(): Promise<void> {
-  const { error } = await supabase.from("bohemia_rooms").delete().neq("room_id", "");
-  fail(error);
-}
-
 export async function bohemiaSetPaid(householdId: string, paid: boolean): Promise<void> {
   const { error } = paid
     ? await supabase.from("bohemia_payments").upsert({ household_id: householdId })
