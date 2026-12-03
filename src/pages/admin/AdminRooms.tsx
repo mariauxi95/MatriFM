@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
-import { deskGuests, type DeskHousehold } from "./model";
+import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 
 // Rooms at Bohemia Beach. Capacity is counted in people, never in invitations.
 type Room = { id: string; name: string; capacity: number; group: "hut" | "dorm" };
@@ -36,6 +36,8 @@ type Stay = {
   name: string;
   people: number;
   babies: number;
+  /** Everyone in the invitation, so a card shows who is in it. */
+  names: { name: string; age: string | null }[];
   side: string | null;
   waiting: boolean;
 };
@@ -86,6 +88,10 @@ export function AdminRooms({
             name: nameOf(row),
             people: guests.length - babies,
             babies,
+            names: guests.map((guest) => ({
+              name: guest.fullName,
+              age: guest.ageGroup && guest.ageGroup !== "adult" ? ageLabel(guest.ageGroup) : null,
+            })),
             side: row.household.side,
             waiting: row.reply === "waiting",
           };
@@ -174,17 +180,29 @@ export function AdminRooms({
         }}
       >
         <i className="admin-hh-side" style={{ background: color }} aria-hidden="true" />
-        <span className="admin-hh-name">{stay.name}</span>
-        {stay.waiting ? (
-          <span className="admin-hh-wait" title="Aún sin respuesta">
-            <ClockGlyph />
-          </span>
-        ) : null}
-        <span className="admin-hh-count" title={`${stay.people} ${stay.people === 1 ? "persona" : "personas"}`}>
-          <PersonGlyph />
-          <b>{stay.people}</b>
-          {stay.babies ? <small>+{stay.babies}</small> : null}
-        </span>
+        <div className="admin-hh-main">
+          <div className="admin-hh-head">
+            <span className="admin-hh-name">{stay.name}</span>
+            {stay.waiting ? (
+              <span className="admin-hh-wait" title="Aún sin respuesta">
+                <ClockGlyph />
+              </span>
+            ) : null}
+            <span className="admin-hh-count" title={`${stay.people} ${stay.people === 1 ? "persona" : "personas"}`}>
+              <PersonGlyph />
+              <b>{stay.people}</b>
+              {stay.babies ? <small>+{stay.babies}</small> : null}
+            </span>
+          </div>
+          <ul className="admin-hh-people">
+            {stay.names.map((guest, index) => (
+              <li key={`${guest.name}-${index}`}>
+                <span>{guest.name}</span>
+                {guest.age ? <i>{guest.age}</i> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }

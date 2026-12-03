@@ -2888,7 +2888,7 @@ span.admin-sticker {
 
 .admin-hh-card {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
   min-width: 0;
   padding: 7px 9px;
@@ -2920,6 +2920,52 @@ span.admin-sticker {
   width: 4px;
   align-self: stretch;
   border-radius: 99px;
+}
+
+.admin-hh-main {
+  display: grid;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-hh-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-hh-people {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #52525b;
+}
+
+.admin-hh-people li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-hh-people li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-hh-people li i {
+  flex: none;
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--ad-muted);
 }
 
 .admin-hh-name {
