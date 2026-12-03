@@ -295,7 +295,7 @@ export function AdminRooms({
     const inside = byRoom(item.id);
     const used = inside.reduce((sum, stay) => sum + stay.people, 0);
     const over = used > item.capacity;
-    const seats = Math.max(item.capacity, used);
+    const free = Math.max(0, item.capacity - used);
     return (
       <div
         key={item.id}
@@ -316,13 +316,11 @@ export function AdminRooms({
             <span>/{item.capacity}</span>
           </b>
         </header>
-        <div className="admin-room-seats" aria-hidden="true">
-          {Array.from({ length: seats }, (_, seat) => (
-            <i key={seat} className={`${seat < used ? "is-taken" : ""}${seat >= item.capacity ? " is-extra" : ""}`} />
-          ))}
-        </div>
         <div className="admin-room-guests">
-          {inside.length === 0 ? <span className="admin-room-empty">Libre</span> : inside.map(card)}
+          {inside.map(card)}
+          {Array.from({ length: free }, (_, slot) => (
+            <div key={`free-${slot}`} className="admin-room-slot" aria-hidden="true" />
+          ))}
         </div>
         {over ? <p className="admin-room-warn">Sobrecupo: {used - item.capacity} {used - item.capacity === 1 ? "persona" : "personas"} de más</p> : null}
       </div>

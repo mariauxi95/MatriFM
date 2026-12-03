@@ -3042,11 +3042,6 @@ span.admin-sticker {
   background: #eff6ff;
 }
 
-.admin-room.is-full .admin-room-seats i.is-taken {
-  border-color: #2563eb;
-  background: #2563eb;
-}
-
 .admin-room.is-refused {
   animation: admin-room-refuse 0.45s ease;
 }
@@ -3095,37 +3090,20 @@ span.admin-sticker {
   color: #be123c;
 }
 
-.admin-room-seats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.admin-room-seats i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ad-line-strong);
-  background: transparent;
-}
-
-.admin-room-seats i.is-taken {
-  border-color: #16a34a;
-  background: #16a34a;
-}
-
-.admin-room-seats i.is-extra {
-  border-style: dashed;
-}
-
 .admin-room-guests {
   display: grid;
   gap: 5px;
 }
 
-.admin-room-empty {
-  color: #a1a1aa;
-  font-size: 12px;
+.admin-room-slot {
+  height: 44px;
+  border: 1.5px dashed var(--ad-line-strong);
+  border-radius: 9px;
+}
+
+.admin-room.is-target .admin-room-slot,
+.admin-room.can-drop:hover .admin-room-slot {
+  border-color: #71717a;
 }
 
 .admin-room-warn {
