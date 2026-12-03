@@ -83,6 +83,8 @@ export function AdminRooms({
   const [picked, setPicked] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [overRoom, setOverRoom] = useState<string | null>(null);
+  /** A room that just refused a card because it does not fit. */
+  const [refused, setRefused] = useState<string | null>(null);
 
   // Everyone staying at Bohemia.
   const allStays = useMemo<Stay[]>(
@@ -160,6 +162,19 @@ export function AdminRooms({
     setDragging(null);
     setOverRoom(null);
     if (readOnly || (roomOf[household] ?? null) === room) return;
+    if (room) {
+      // Only what fits goes in. A card that doesn't fit stays exactly where it was.
+      const target = ROOMS.find((item) => item.id === room);
+      const moving = allStays.find((stay) => stay.id === household);
+      const taken = allStays.filter((stay) => roomOf[stay.id] === room).reduce((sum, stay) => sum + stay.people, 0);
+      if (target && moving && taken + moving.people > target.capacity) {
+        const free = Math.max(0, target.capacity - taken);
+        setProblem(`${moving.name} (${moving.people}) no cabe en ${target.name}: ${free === 1 ? "queda 1 lugar" : `quedan ${free} lugares`}.`);
+        setRefused(room);
+        window.setTimeout(() => setRefused((current) => (current === room ? null : current)), 700);
+        return;
+      }
+    }
     const before = assignments[household];
     const restore = () =>
       setAssignments((current) => {
@@ -196,7 +211,8 @@ export function AdminRooms({
 
   function card(stay: Stay) {
     const isPaid = Boolean(paid[stay.id]);
-    const color = stay.side ? SIDE_COLORS[stay.side] : "#d4d4d8";
+    // Still waiting for an answer: the same grey as the "Respuesta" ring.
+    const color = stay.waiting || !stay.side ? "#d4d4d8" : SIDE_COLORS[stay.side];
     return (
       <div
         key={stay.id}
@@ -284,7 +300,7 @@ export function AdminRooms({
     return (
       <div
         key={item.id}
-        className={`admin-room is-${item.group}${over ? " is-over" : used === item.capacity ? " is-full" : ""}${overRoom === item.id ? " is-target" : ""}${picked ? " can-drop" : ""}`}
+        className={`admin-room is-${item.group}${over ? " is-over" : used === item.capacity ? " is-full" : ""}${overRoom === item.id ? " is-target" : ""}${refused === item.id ? " is-refused" : ""}${picked ? " can-drop" : ""}`}
         onDragOver={(event) => {
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
