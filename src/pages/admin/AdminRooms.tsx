@@ -211,8 +211,7 @@ export function AdminRooms({
 
   function card(stay: Stay) {
     const isPaid = Boolean(paid[stay.id]);
-    // Still waiting for an answer: the same grey as the "Respuesta" ring.
-    const color = stay.waiting || !stay.side ? "#d4d4d8" : SIDE_COLORS[stay.side];
+    const color = stay.side ? SIDE_COLORS[stay.side] : "#d4d4d8";
     return (
       <div
         key={stay.id}
@@ -244,7 +243,7 @@ export function AdminRooms({
           }
         }}
       >
-        <i className="admin-hh-side" style={{ background: color }} aria-hidden="true" />
+        <i className={`admin-hh-side${stay.waiting ? " is-waiting" : ""}`} style={{ background: color }} aria-hidden="true" />
         <div className="admin-hh-main">
           <div className="admin-hh-head">
             <span className="admin-hh-name">{stay.name}</span>

@@ -3202,3 +3202,8 @@ span.admin-sticker {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* Still waiting for an answer: the side color, washed out like the grey of the "Respuesta" ring. */
+.admin-hh-side.is-waiting {
+  opacity: 0.38;
+}
