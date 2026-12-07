@@ -7,6 +7,7 @@ import { supabase } from "./supabase";
 import type {
   ClubMessage,
   Contribution,
+  Currency,
   GiftPublic,
   GuestPlans,
   PaymentSettings,
@@ -1019,18 +1020,34 @@ export async function saveMyMemberEmail(memberId: string, email: string) {
 }
 
 // Bohemia room plan (planner can read) and stay payments (admins only).
-export type BohemiaPlan = { rooms: Record<string, string>; paid: Record<string, boolean> };
+export type BohemiaAccount = { id: string; name: string };
+export type BohemiaPayment = { amount: number | null; currency: Currency; accountId: string | null };
+export type BohemiaPlan = {
+  rooms: Record<string, string>;
+  payments: Record<string, BohemiaPayment>;
+  accounts: BohemiaAccount[];
+};
 
-export async function bohemiaLoad(includePaid: boolean): Promise<BohemiaPlan> {
-  const [rooms, paid] = await Promise.all([
+export async function bohemiaLoad(includePayments: boolean): Promise<BohemiaPlan> {
+  const empty = { data: [], error: null };
+  const [rooms, paid, accounts] = await Promise.all([
     supabase.from("bohemia_rooms").select("household_id, room_id"),
-    includePaid ? supabase.from("bohemia_payments").select("household_id") : Promise.resolve({ data: [], error: null }),
+    includePayments ? supabase.from("bohemia_payments").select("household_id, amount, currency, account_id") : Promise.resolve(empty),
+    includePayments ? supabase.from("bohemia_accounts").select("id, name").order("created_at") : Promise.resolve(empty),
   ]);
   fail(rooms.error);
   fail(paid.error);
+  fail(accounts.error);
+  type PaidRow = { household_id: string; amount: number | string | null; currency: Currency; account_id: string | null };
   return {
     rooms: Object.fromEntries(((rooms.data ?? []) as { household_id: string; room_id: string }[]).map((row) => [row.household_id, row.room_id])),
-    paid: Object.fromEntries(((paid.data ?? []) as { household_id: string }[]).map((row) => [row.household_id, true])),
+    payments: Object.fromEntries(
+      ((paid.data ?? []) as PaidRow[]).map((row) => [
+        row.household_id,
+        { amount: row.amount === null ? null : Number(row.amount), currency: row.currency, accountId: row.account_id },
+      ]),
+    ),
+    accounts: (accounts.data ?? []) as BohemiaAccount[],
   };
 }
 
@@ -1041,9 +1058,25 @@ export async function bohemiaSetRoom(householdId: string, room: string | null): 
   fail(error);
 }
 
-export async function bohemiaSetPaid(householdId: string, paid: boolean): Promise<void> {
-  const { error } = paid
-    ? await supabase.from("bohemia_payments").upsert({ household_id: householdId })
-    : await supabase.from("bohemia_payments").delete().eq("household_id", householdId);
+export async function bohemiaSavePayment(householdId: string, payment: BohemiaPayment): Promise<void> {
+  const { error } = await supabase
+    .from("bohemia_payments")
+    .upsert({ household_id: householdId, amount: payment.amount, currency: payment.currency, account_id: payment.accountId });
+  fail(error);
+}
+
+export async function bohemiaRemovePayment(householdId: string): Promise<void> {
+  const { error } = await supabase.from("bohemia_payments").delete().eq("household_id", householdId);
+  fail(error);
+}
+
+export async function bohemiaAddAccount(name: string): Promise<BohemiaAccount> {
+  const { data, error } = await supabase.from("bohemia_accounts").insert({ name: name.trim() }).select("id, name").single();
+  fail(error);
+  return data as BohemiaAccount;
+}
+
+export async function bohemiaRenameAccount(id: string, name: string): Promise<void> {
+  const { error } = await supabase.from("bohemia_accounts").update({ name: name.trim() }).eq("id", id);
   fail(error);
 }

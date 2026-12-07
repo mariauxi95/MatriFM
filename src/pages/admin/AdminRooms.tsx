@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState, type DragEvent } from "react";
-import { bohemiaLoad, bohemiaSetPaid, bohemiaSetRoom } from "../../lib/sheets";
+import {
+  bohemiaAddAccount,
+  bohemiaLoad,
+  bohemiaRemovePayment,
+  bohemiaRenameAccount,
+  bohemiaSavePayment,
+  bohemiaSetRoom,
+  type BohemiaAccount,
+  type BohemiaPayment,
+} from "../../lib/sheets";
+import { BohemiaPaymentDialog } from "./BohemiaPaymentDialog";
 import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 
 // Rooms at Bohemia Beach. Capacity is counted in people, never in invitations.
@@ -45,6 +55,10 @@ function PersonGlyph() {
   );
 }
 
+function formatAmount(value: number) {
+  return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
 function CoinGlyph() {
   return (
     <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -77,7 +91,10 @@ export function AdminRooms({
   readOnly?: boolean;
 }) {
   const [assignments, setAssignments] = useState<Assignments>({});
-  const [paid, setPaid] = useState<Record<string, boolean>>({});
+  const [payments, setPayments] = useState<Record<string, BohemiaPayment>>({});
+  const [accounts, setAccounts] = useState<BohemiaAccount[]>([]);
+  /** The invitation whose payment dialog is open. */
+  const [paying, setPaying] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -133,7 +150,8 @@ export function AdminRooms({
       .then((plan) => {
         if (!alive) return;
         setAssignments(plan.rooms);
-        setPaid(plan.paid);
+        setPayments(plan.payments);
+        setAccounts(plan.accounts);
         setLoaded(true);
       })
       .catch(() => alive && setProblem("No se pudo cargar el plan de habitaciones."));
@@ -150,11 +168,29 @@ export function AdminRooms({
     });
   }
 
-  function togglePaid(household: string) {
-    if (readOnly) return;
-    const next = !paid[household];
-    setPaid((current) => ({ ...current, [household]: next }));
-    saved(bohemiaSetPaid(household, next), () => setPaid((current) => ({ ...current, [household]: !next })));
+  async function savePayment(household: string, payment: BohemiaPayment) {
+    await bohemiaSavePayment(household, payment);
+    setPayments((current) => ({ ...current, [household]: payment }));
+  }
+
+  async function removePayment(household: string) {
+    await bohemiaRemovePayment(household);
+    setPayments((current) => {
+      const next = { ...current };
+      delete next[household];
+      return next;
+    });
+  }
+
+  async function addAccount(name: string) {
+    const created = await bohemiaAddAccount(name);
+    setAccounts((current) => [...current, created]);
+    return created;
+  }
+
+  async function renameAccount(id: string, name: string) {
+    await bohemiaRenameAccount(id, name);
+    setAccounts((current) => current.map((account) => (account.id === id ? { ...account, name: name.trim() } : account)));
   }
 
   function place(household: string, room: string | null) {
@@ -209,8 +245,28 @@ export function AdminRooms({
     }
   }
 
+  const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? "";
+
+  // Money received so far, grouped by where it is.
+  const money = useMemo(() => {
+    const sums = new Map<string, number>();
+    for (const payment of Object.values(payments)) {
+      if (payment.amount == null) continue;
+      const place = payment.accountId ? (accounts.find((account) => account.id === payment.accountId)?.name ?? "Sin cuenta") : "Sin cuenta";
+      const key = `${place}\u0000${payment.currency}`;
+      sums.set(key, (sums.get(key) ?? 0) + payment.amount);
+    }
+    return [...sums.entries()]
+      .map(([key, total]) => {
+        const [place, currency] = key.split("\u0000");
+        return { place, currency, total };
+      })
+      .sort((a, b) => a.place.localeCompare(b.place, "es") || a.currency.localeCompare(b.currency));
+  }, [payments, accounts]);
+
   function card(stay: Stay) {
-    const isPaid = Boolean(paid[stay.id]);
+    const payment = payments[stay.id];
+    const isPaid = Boolean(payment);
     const color = stay.side ? SIDE_COLORS[stay.side] : "#d4d4d8";
     return (
       <div
@@ -257,12 +313,12 @@ export function AdminRooms({
                 type="button"
                 className={`admin-hh-pay${isPaid ? " is-on" : ""}`}
                 aria-pressed={isPaid}
-                aria-label={isPaid ? `${stay.name}: pago recibido (quitar)` : `${stay.name}: marcar pago recibido`}
-                title={isPaid ? "Pago recibido" : "Marcar pago recibido"}
+                aria-label={isPaid ? `${stay.name}: pago recibido, ver o editar` : `${stay.name}: marcar pago recibido`}
+                title={isPaid ? "Pago recibido: ver o editar" : "Marcar pago recibido"}
                 draggable={false}
                 onClick={(event) => {
                   event.stopPropagation();
-                  togglePaid(stay.id);
+                  setPaying(stay.id);
                 }}
                 onKeyDown={(event) => event.stopPropagation()}
               >
@@ -286,6 +342,12 @@ export function AdminRooms({
               </li>
             ))}
           </ul>
+          {payment && !readOnly ? (
+            <p className="admin-hh-paid">
+              {payment.amount != null ? `${payment.currency} ${formatAmount(payment.amount)}` : "Pagó, sin monto"}
+              {payment.accountId ? ` · ${accountName(payment.accountId)}` : ""}
+            </p>
+          ) : null}
         </div>
       </div>
     );
@@ -335,9 +397,18 @@ export function AdminRooms({
           <p>
             {totalPeople} personas en {stays.length} invitaciones · {unplacedPeople} sin habitación · {totalCapacity} lugares
             {overRooms.length ? ` · ${overRooms.length} con sobrecupo` : ""}
-            {readOnly ? "" : ` · ${stays.filter((stay) => paid[stay.id]).length} de ${stays.length} pagaron`}
+            {readOnly ? "" : ` · ${stays.filter((stay) => payments[stay.id]).length} de ${stays.length} pagaron`}
             {readOnly ? " · solo lectura" : ""}
           </p>
+          {money.length && !readOnly ? (
+            <p className="admin-rooms-money" aria-label="Dinero recibido por cuenta">
+              {money.map((entry) => (
+                <span key={`${entry.place}-${entry.currency}`}>
+                  <b>{entry.place}</b> {entry.currency} {formatAmount(entry.total)}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {problem ? <p className="admin-error">{problem}</p> : null}
         </div>
       </header>
@@ -379,6 +450,19 @@ export function AdminRooms({
           <div className="admin-rooms-dorms">{ROOMS.filter((item) => item.group === "dorm").map(room)}</div>
         </div>
       </div>
+      {paying && !readOnly ? (
+        <BohemiaPaymentDialog
+          key={paying}
+          title={allStays.find((stay) => stay.id === paying)?.name ?? ""}
+          existing={payments[paying]}
+          accounts={accounts}
+          onSave={(payment) => savePayment(paying, payment)}
+          onRemove={() => removePayment(paying)}
+          onAddAccount={addAccount}
+          onRenameAccount={renameAccount}
+          onClose={() => setPaying(null)}
+        />
+      ) : null}
     </section>
   );
 }
