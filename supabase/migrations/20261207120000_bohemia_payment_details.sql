@@ -15,9 +15,9 @@ create table if not exists public.bohemia_accounts (
 create unique index if not exists bohemia_accounts_name_key
   on public.bohemia_accounts (lower(btrim(name)));
 
-insert into public.bohemia_accounts (name)
-select v.name
-from (values ('Citi'), ('Wise'), ('EQ Bank'), ('Chile')) as v(name)
+insert into public.bohemia_accounts (name, created_at)
+select v.name, now() + v.pos * interval '1 second'
+from (values ('Citi', 0), ('Wise', 1), ('EQ Bank', 2), ('Chile', 3)) as v(name, pos)
 where not exists (select 1 from public.bohemia_accounts a where lower(a.name) = lower(v.name));
 
 alter table public.bohemia_payments

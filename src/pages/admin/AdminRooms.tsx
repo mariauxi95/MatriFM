@@ -9,6 +9,8 @@ import {
   type BohemiaAccount,
   type BohemiaPayment,
 } from "../../lib/sheets";
+import { toUsd } from "../../lib/money";
+import type { Currency, PaymentSettings } from "../../types";
 import { BohemiaPaymentDialog } from "./BohemiaPaymentDialog";
 import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 
@@ -55,6 +57,8 @@ function PersonGlyph() {
   );
 }
 
+const ACCOUNT_COLORS = ["#0f766e", "#7c3aed", "#2563eb", "#d97706", "#db2777", "#0891b2", "#65a30d"];
+
 function formatAmount(value: number) {
   return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 }
@@ -81,12 +85,15 @@ export function AdminRooms({
   desk,
   lodgingOf,
   nameOf,
+  settings,
   readOnly = false,
 }: {
   desk: DeskHousehold[];
   /** The hotel an invitation is staying at ("bohemia", "gaelia", ...). */
   lodgingOf: (row: DeskHousehold) => string;
   nameOf: (row: DeskHousehold) => string;
+  /** Exchange rates, to add up payments made in different currencies. */
+  settings: PaymentSettings;
   /** The planner: can look at the plan but not change it, and never sees payments. */
   readOnly?: boolean;
 }) {
@@ -247,22 +254,31 @@ export function AdminRooms({
 
   const accountName = (id: string) => accounts.find((account) => account.id === id)?.name ?? "";
 
-  // Money received so far, grouped by where it is.
+  // Money received so far, grouped by where it is, added up in USD.
   const money = useMemo(() => {
-    const sums = new Map<string, number>();
+    const parts = new Map<string, { key: string; name: string; usd: number; native: Map<Currency, number>; color: string }>();
+    let withoutAmount = 0;
     for (const payment of Object.values(payments)) {
-      if (payment.amount == null) continue;
-      const place = payment.accountId ? (accounts.find((account) => account.id === payment.accountId)?.name ?? "Sin cuenta") : "Sin cuenta";
-      const key = `${place}\u0000${payment.currency}`;
-      sums.set(key, (sums.get(key) ?? 0) + payment.amount);
+      if (payment.amount == null) {
+        withoutAmount += 1;
+        continue;
+      }
+      const index = payment.accountId ? accounts.findIndex((account) => account.id === payment.accountId) : -1;
+      const key = index >= 0 ? payment.accountId! : "none";
+      const part = parts.get(key) ?? {
+        key,
+        name: index >= 0 ? accounts[index].name : "Sin cuenta",
+        usd: 0,
+        native: new Map<Currency, number>(),
+        color: index >= 0 ? ACCOUNT_COLORS[index % ACCOUNT_COLORS.length] : "#a1a1aa",
+      };
+      part.usd += toUsd(payment.amount, payment.currency, settings);
+      part.native.set(payment.currency, (part.native.get(payment.currency) ?? 0) + payment.amount);
+      parts.set(key, part);
     }
-    return [...sums.entries()]
-      .map(([key, total]) => {
-        const [place, currency] = key.split("\u0000");
-        return { place, currency, total };
-      })
-      .sort((a, b) => a.place.localeCompare(b.place, "es") || a.currency.localeCompare(b.currency));
-  }, [payments, accounts]);
+    const list = [...parts.values()].sort((a, b) => b.usd - a.usd);
+    return { list, total: list.reduce((sum, part) => sum + part.usd, 0), withoutAmount };
+  }, [payments, accounts, settings]);
 
   function card(stay: Stay) {
     const payment = payments[stay.id];
@@ -400,17 +416,39 @@ export function AdminRooms({
             {readOnly ? "" : ` · ${stays.filter((stay) => payments[stay.id]).length} de ${stays.length} pagaron`}
             {readOnly ? " · solo lectura" : ""}
           </p>
-          {money.length && !readOnly ? (
-            <p className="admin-rooms-money" aria-label="Dinero recibido por cuenta">
-              {money.map((entry) => (
-                <span key={`${entry.place}-${entry.currency}`}>
-                  <b>{entry.place}</b> {entry.currency} {formatAmount(entry.total)}
-                </span>
-              ))}
-            </p>
-          ) : null}
           {problem ? <p className="admin-error">{problem}</p> : null}
         </div>
+        {readOnly ? null : (
+          <section className="admin-money" aria-label="Dinero recibido">
+            <div className="admin-money-head">
+              <span>Recaudado</span>
+              <b>USD {formatAmount(Math.round(money.total * 100) / 100)}</b>
+            </div>
+            <div
+              className="admin-money-bar"
+              role="img"
+              aria-label={money.list.length ? money.list.map((part) => `${part.name}: USD ${formatAmount(Math.round(part.usd))}`).join(", ") : "Aún no hay pagos con monto"}
+            >
+              {money.list.map((part) => (
+                <i key={part.key} style={{ width: `${(part.usd / money.total) * 100}%`, background: part.color }} title={`${part.name}: USD ${formatAmount(Math.round(part.usd))}`} />
+              ))}
+            </div>
+            <ul className="admin-money-legend">
+              {money.list.map((part) => {
+                const original = [...part.native.entries()].filter(([currency]) => currency !== "USD");
+                return (
+                  <li key={part.key}>
+                    <i style={{ background: part.color }} aria-hidden="true" />
+                    <span>{part.name}</span>
+                    <b>USD {formatAmount(Math.round(part.usd))}</b>
+                    {original.length ? <small>({original.map(([currency, amount]) => `${currency} ${formatAmount(amount)}`).join(" + ")})</small> : null}
+                  </li>
+                );
+              })}
+              {money.withoutAmount ? <li className="is-note">{money.withoutAmount} {money.withoutAmount === 1 ? "pago" : "pagos"} sin monto</li> : null}
+            </ul>
+          </section>
+        )}
       </header>
       <div className="admin-rooms-body">
         <aside
