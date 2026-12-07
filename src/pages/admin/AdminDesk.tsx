@@ -407,6 +407,7 @@ export function AdminDesk({
           desk={desk}
           lodgingOf={(row) => lodgingValue(row.household)}
           nameOf={(row) => householdName(row.household)}
+          settings={settings}
           readOnly={readOnly}
         />
       ) : tab === "replies" ? (
