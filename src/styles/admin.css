@@ -3194,90 +3194,82 @@ span.admin-sticker {
   color: #7a5b00;
 }
 
-.admin-rooms .admin-top {
-  align-items: flex-start;
-}
-
 .admin-money {
-  flex: 0 1 460px;
-  min-width: 260px;
-  padding: 10px 12px;
-  border: 1px solid var(--ad-line);
-  border-radius: 10px;
-  background: #fff;
-}
-
-.admin-money-head {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12.5px;
-  color: var(--ad-muted);
-}
-
-.admin-money-head b {
-  font-size: 18px;
-  font-weight: 600;
-  color: #18181b;
-  letter-spacing: -0.01em;
+  flex: 0 1 420px;
+  align-items: center;
+  gap: 14px;
+  min-width: 220px;
 }
 
 .admin-money-bar {
   display: flex;
-  height: 14px;
-  margin: 8px 0;
-  overflow: hidden;
+  flex: 1 1 auto;
+  height: 12px;
+  min-width: 0;
   border-radius: 99px;
-  background: #f4f4f5;
+  background: #e4e4e7;
 }
 
-.admin-money-bar i {
-  display: block;
-  min-width: 3px;
+.admin-money-bar span {
+  position: relative;
+  min-width: 4px;
   height: 100%;
+  outline: none;
 }
 
-.admin-money-bar i + i {
+.admin-money-bar span:first-child {
+  border-radius: 99px 0 0 99px;
+}
+
+.admin-money-bar span:last-child {
+  border-radius: 0 99px 99px 0;
+}
+
+.admin-money-bar span:only-child {
+  border-radius: 99px;
+}
+
+.admin-money-bar span + span {
   box-shadow: -1.5px 0 0 #fff;
 }
 
-.admin-money-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.admin-money-bar span:hover,
+.admin-money-bar span:focus-visible {
+  filter: brightness(1.12);
+}
+
+.admin-money-bar span:hover::after,
+.admin-money-bar span:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 5;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #18181b;
+  color: #fff;
   font-size: 12px;
-  color: #52525b;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
-.admin-money-legend li {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+.admin-money-bar span:last-child:hover::after,
+.admin-money-bar span:last-child:focus-visible::after {
+  left: auto;
+  right: 0;
+  transform: none;
 }
 
-.admin-money-legend li i {
-  align-self: center;
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
-}
-
-.admin-money-legend b {
-  color: #18181b;
+.admin-money-total {
+  flex: none;
+  font-size: 18px;
   font-weight: 600;
-}
-
-.admin-money-legend small {
-  color: var(--ad-muted);
-  font-size: 11px;
-}
-
-.admin-money-legend .is-note {
-  color: var(--ad-muted);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 @media (max-width: 900px) {

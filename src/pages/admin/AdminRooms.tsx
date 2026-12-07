@@ -420,33 +420,25 @@ export function AdminRooms({
         </div>
         {readOnly ? null : (
           <section className="admin-money" aria-label="Dinero recibido">
-            <div className="admin-money-head">
-              <span>Recaudado</span>
-              <b>USD {formatAmount(Math.round(money.total * 100) / 100)}</b>
-            </div>
             <div
               className="admin-money-bar"
-              role="img"
-              aria-label={money.list.length ? money.list.map((part) => `${part.name}: USD ${formatAmount(Math.round(part.usd))}`).join(", ") : "Aún no hay pagos con monto"}
+              role="group"
+              aria-label={money.list.length ? "Dinero recibido por cuenta" : "Aún no hay pagos con monto"}
             >
-              {money.list.map((part) => (
-                <i key={part.key} style={{ width: `${(part.usd / money.total) * 100}%`, background: part.color }} title={`${part.name}: USD ${formatAmount(Math.round(part.usd))}`} />
-              ))}
-            </div>
-            <ul className="admin-money-legend">
               {money.list.map((part) => {
                 const original = [...part.native.entries()].filter(([currency]) => currency !== "USD");
-                return (
-                  <li key={part.key}>
-                    <i style={{ background: part.color }} aria-hidden="true" />
-                    <span>{part.name}</span>
-                    <b>USD {formatAmount(Math.round(part.usd))}</b>
-                    {original.length ? <small>({original.map(([currency, amount]) => `${currency} ${formatAmount(amount)}`).join(" + ")})</small> : null}
-                  </li>
-                );
+                const tip = `${part.name} · USD ${formatAmount(Math.round(part.usd))}${
+                  original.length ? ` (${original.map(([currency, amount]) => `${currency} ${formatAmount(amount)}`).join(" + ")})` : ""
+                }`;
+                return <span key={part.key} tabIndex={0} aria-label={tip} data-tip={tip} style={{ width: `${(part.usd / money.total) * 100}%`, background: part.color }} />;
               })}
-              {money.withoutAmount ? <li className="is-note">{money.withoutAmount} {money.withoutAmount === 1 ? "pago" : "pagos"} sin monto</li> : null}
-            </ul>
+            </div>
+            <b
+              className="admin-money-total"
+              title={money.withoutAmount ? `${money.withoutAmount} ${money.withoutAmount === 1 ? "pago" : "pagos"} sin monto` : undefined}
+            >
+              USD {formatAmount(Math.round(money.total * 100) / 100)}
+            </b>
           </section>
         )}
       </header>
