@@ -677,7 +677,7 @@ function DeskWidgets({
 
   return (
     <section className="admin-widgets" aria-label="Resumen y filtros">
-      <article className="admin-widget admin-reply">
+      <article className="admin-widget admin-reply-widget">
         <header>
           <span>Respuesta</span>
         </header>

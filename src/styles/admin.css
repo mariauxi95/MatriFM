@@ -2425,7 +2425,7 @@ span.admin-sticker {
 }
 
 /* Respuesta: a ring with the three counts on its right */
-.admin-reply {
+.admin-reply-widget {
   container-type: inline-size;
   --ring: clamp(60px, 30cqw, 84px);
 }
