@@ -393,6 +393,12 @@ export function Rsvp() {
     }
   }
 
+  const songOf = (list: typeof people) =>
+    list
+      .map((person) => person.note?.trim() ?? "")
+      .filter(Boolean)
+      .join(" · ");
+
   async function decline() {
     if (!guest) return;
     setSending(true);
@@ -400,9 +406,10 @@ export function Rsvp() {
       guestId: guest.id,
       displayName: guest.displayName,
       attending: false,
-      people: [],
-      children: [],
-      danceSong: "",
+      // Keep what they chose before, so a change of mind next month finds it again.
+      people: savedReply ? people : [],
+      children: savedReply && hasChildren ? children : [],
+      danceSong: savedReply ? songOf(people) : "",
       message: "",
     });
     setSending(false);
@@ -419,10 +426,7 @@ export function Rsvp() {
       attending: true,
       people,
       children: hasChildren ? children : [],
-      danceSong: people
-        .map((person) => person.note?.trim() ?? "")
-        .filter(Boolean)
-        .join(" · "),
+      danceSong: songOf(people),
       message: "",
     });
     setSending(false);

@@ -115,7 +115,7 @@ export function Passport() {
                 food: { ...aligned.food, mainPreference: "both" as const, sidePreference: aligned.food.sidePreference ?? "both" },
               };
         })
-      : [];
+      : draft.people.filter((person) => person.name.trim());
     if (draft.attending && (people.length === 0 || people.some((person) => !person.name.trim()))) {
       setReplyError(t("rsvpNameError"));
       setReplySave("error");
@@ -129,13 +129,11 @@ export function Passport() {
         displayName: passport.displayName || guest.displayName,
         attending: draft.attending,
         people,
-        children: draft.attending ? draft.children : [],
-        danceSong: draft.attending
-          ? people
-              .map((person) => person.note?.trim() ?? "")
-              .filter(Boolean)
-              .join(" · ")
-          : "",
+        children: draft.children,
+        danceSong: people
+          .map((person) => person.note?.trim() ?? "")
+          .filter(Boolean)
+          .join(" · "),
         message: "",
       });
       const nextReply = {
@@ -636,7 +634,8 @@ function PersonEditor({
 }
 
 function seedPeople(passport: HouseholdPassport) {
-  if (passport.rsvp?.attending && passport.rsvp.people.length) return passport.rsvp.people;
+  // Kept even after "not coming", so switching back to "yes" brings the old choices back.
+  if (passport.rsvp?.people.length) return passport.rsvp.people;
   if (passport.rsvp && !passport.rsvp.attending) return [];
   const seeded = peopleFromMembers(passport.members);
   return seeded.length ? seeded : [emptyPerson("primary")];
