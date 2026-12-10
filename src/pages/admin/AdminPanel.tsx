@@ -485,6 +485,19 @@ export function AdminPanel({
           api={replyApi}
           onDirtyChange={onReplyDirty}
           onClear={() => run(() => adminClearRsvp(row.household.id))}
+          onDecline={() =>
+            // Only the answer changes: whatever they chose before stays on the reply.
+            run(() =>
+              adminSaveRsvp({
+                householdId: row.household.id,
+                status: "declined",
+                people: row.rsvp?.people ?? [],
+                children: row.rsvp?.children ?? [],
+                danceSong: row.rsvp?.danceSong ?? "",
+                message: row.rsvp?.message ?? "",
+              }),
+            )
+          }
         />
 
         <h3>Pagos</h3>

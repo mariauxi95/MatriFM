@@ -1222,6 +1222,10 @@ button.admin-widget {
   box-shadow: 0 1px 2px rgba(24, 24, 27, 0.08);
 }
 
+.admin-reply-status {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .admin-diets {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -1311,6 +1315,7 @@ button.admin-widget {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  align-items: center;
 }
 
 .admin-replies-error {

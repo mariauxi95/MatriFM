@@ -93,12 +93,14 @@ export function AdminReply({
   api,
   onDirtyChange,
   onClear,
+  onDecline,
 }: {
   row: DeskHousehold;
   busy: boolean;
   api: MutableRefObject<ReplyApi | null>;
   onDirtyChange: (dirty: boolean) => void;
   onClear: () => Promise<void>;
+  onDecline: () => Promise<void>;
 }) {
   const [status, setStatus] = useState<ReplyStatus>(() => statusOf(row));
   const [people, setPeople] = useState<RsvpPerson[]>(() => peopleOf(row));
@@ -116,6 +118,7 @@ export function AdminReply({
     () => replyKey(statusOf(row), peopleOf(row), row.rsvp?.children ?? []),
     [row],
   );
+  const savedStatus = statusOf(row);
   const dirty = replyKey(status, people, children) !== initialKey;
   useEffect(() => {
     onDirtyChange(dirty);
@@ -175,14 +178,22 @@ export function AdminReply({
       }}
     >
       <h3>Respuesta</h3>
-      <label className="admin-field">
+      <div className="admin-field">
         <span>Asistencia</span>
-        <select value={status} onChange={(event) => setStatus(event.target.value as ReplyStatus)}>
-          <option value="waiting">Sin respuesta</option>
-          <option value="coming">Vienen</option>
-          <option value="declined">No vienen</option>
-        </select>
-      </label>
+        <div className="admin-ages admin-reply-status" role="group" aria-label="Asistencia">
+          {(
+            [
+              ["coming", "Vienen"],
+              ["declined", "No vienen"],
+              ["waiting", "Sin respuesta"],
+            ] as const
+          ).map(([id, label]) => (
+            <button key={id} type="button" className={status === id ? "is-on" : ""} aria-pressed={status === id} onClick={() => setStatus(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {status === "waiting" ? <p className="admin-muted">Todavía no hay respuesta. Elige si vienen o no para registrarla.</p> : null}
 
@@ -383,20 +394,33 @@ export function AdminReply({
       ) : null}
 
       {error ? <p className="admin-error">{error}</p> : null}
-      {row.rsvp ? (
+      {savedStatus !== "declined" || row.rsvp ? (
         <div className="admin-reply-actions">
-          <button
-            className="admin-link-danger"
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              const label = row.household.displayName.trim() || "esta invitación";
-              if (!window.confirm(`Se borra la respuesta de ${label}. Tendrán que completar el formulario de nuevo.`)) return;
-              void onClear();
-            }}
-          >
-            Borrar respuesta
-          </button>
+          {savedStatus !== "declined" ? (
+            <button
+              className="admin-btn admin-btn-ghost"
+              type="button"
+              disabled={busy || dirty}
+              title={dirty ? "Guarda o descarta los cambios primero." : "Cambia la respuesta a No vienen. No se borra nada."}
+              onClick={() => void onDecline()}
+            >
+              Marcar como no viene
+            </button>
+          ) : null}
+          {row.rsvp ? (
+            <button
+              className="admin-link-danger"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                const label = row.household.displayName.trim() || "esta invitación";
+                if (!window.confirm(`Se borra la respuesta de ${label}. Tendrán que completar el formulario de nuevo.`)) return;
+                void onClear();
+              }}
+            >
+              Borrar respuesta
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>
