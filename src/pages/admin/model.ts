@@ -145,10 +145,10 @@ export function formatHeads(count: Headcount) {
 
 export type AgeHeads = { adults: number; teens: number; kids: number; babies: number };
 
-export function ageHeadcount(rows: DeskHousehold[], reply: ReplyState): AgeHeads {
+export function ageHeadcount(rows: DeskHousehold[], include: (row: DeskHousehold) => boolean): AgeHeads {
   const count: AgeHeads = { adults: 0, teens: 0, kids: 0, babies: 0 };
   for (const row of rows) {
-    if (row.reply !== reply) continue;
+    if (!include(row)) continue;
     for (const member of row.household.members) {
       if (member.ageGroup === "baby") count.babies += 1;
       else if (member.ageGroup === "kid") count.kids += 1;
@@ -185,17 +185,18 @@ export function facetCount(facets: Facets) {
   return Object.values(facets).reduce((sum, values) => sum + values.length, 0);
 }
 
-// The reply filter and the Respuesta card use four groups. "Confirmó por mensaje" is carved out of
-// "Sin respuesta", so a person is never counted in both.
-export function replyFacet(row: DeskHousehold): "coming" | "promised" | "waiting" | "declined" {
-  return row.promised ? "promised" : row.reply;
+// How an invitation counts in the cards, the donuts and the "Vienen" / "Sin respuesta" filters:
+// someone who confirmed by message counts as coming even before the RSVP is in. "Confirmó por
+// mensaje" is a separate filter that picks out just those invitations.
+export function statState(row: DeskHousehold): ReplyState {
+  return row.promised ? "coming" : row.reply;
 }
 
 export function matchesFacets(row: DeskHousehold, facets: Facets, ctx: { inviteSent: boolean; lodging: string }) {
   const any = (id: FacetId, test: (value: string) => boolean) => facets[id].length === 0 || facets[id].some(test);
   return (
     any("invite", (value) => (value === "sent") === ctx.inviteSent) &&
-    any("reply", (value) => replyFacet(row) === value) &&
+    any("reply", (value) => (value === "promised" ? row.promised : statState(row) === value)) &&
     any("side", (value) => (row.household.side ?? "none") === value) &&
     any("kind", (value) => (row.household.kind ?? "none") === value) &&
     any("kids", (value) => row.reply === "coming" && ((row.rsvp?.children.length ?? 0) > 0) === (value === "yes")) &&

@@ -3438,3 +3438,15 @@ span.admin-sticker {
   color: #0e7490;
   font-weight: 600;
 }
+
+.admin-reply-ages .admin-reply-promised {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #0e7490;
+}
+
+.admin-reply-ages .admin-reply-promised svg {
+  width: 12px;
+  height: 12px;
+}

@@ -36,7 +36,7 @@ import {
   sortName,
   planLabel,
   PROMISED_LABEL,
-  replyFacet,
+  statState,
   replyLabelOf,
   reminderWhen,
   rsvpPersonFor,
@@ -643,18 +643,19 @@ function DeskWidgets({
   const forReply = matching;
   const forSide = matching;
   const forKind = matching;
-  const comingAges = ageHeadcount(forReply, "coming");
+  const comingAges = ageHeadcount(forReply, (row) => statState(row) === "coming");
+  const promisedCount = memberHeadcount(forReply, (row) => row.promised);
+  const promisedAges = ageHeadcount(forReply, (row) => row.promised);
   const replies = (
     [
       ["coming", "Vienen"],
-      ["promised", PROMISED_LABEL],
       ["waiting", "Sin respuesta"],
       ["declined", "No vienen"],
     ] as const
   ).map(([id, label]) => ({
     id,
     label,
-    count: memberHeadcount(forReply, (row) => replyFacet(row) === id),
+    count: memberHeadcount(forReply, (row) => statState(row) === id),
   }));
   // For each person-grouping: who is coming and who has not answered. People who declined drop
   // out, so the donut shrinks with every cancellation until it is the exact guest count.
@@ -666,8 +667,8 @@ function DeskWidgets({
   ): DonutRow => ({
     id,
     label,
-    coming: memberHeadcount(rows, (row) => test(row) && row.reply === "coming"),
-    waiting: memberHeadcount(rows, (row) => test(row) && row.reply === "waiting"),
+    coming: memberHeadcount(rows, (row) => test(row) && statState(row) === "coming"),
+    waiting: memberHeadcount(rows, (row) => test(row) && statState(row) === "waiting"),
   });
   const sides: DonutRow[] = [
     rowOf(forSide, (row) => row.household.side === "fer", "fer", "Fer"),
@@ -705,7 +706,7 @@ function DeskWidgets({
               type="button"
               className={`admin-reply-main${facets.reply.includes("coming") ? " is-on" : ""}`}
               aria-pressed={facets.reply.includes("coming")}
-              aria-label={`Vienen: ${formatHeads(replies[0].count)} (${formatAgeHeads(comingAges)}). Filtrar la lista`}
+              aria-label={`Vienen: ${formatHeads(replies[0].count)} (${formatAgeHeads(comingAges)}${headsOf(promisedCount) > 0 ? `; ${formatHeads(promisedCount)} confirmaron por mensaje` : ""}). Filtrar la lista`}
               onClick={() => onToggle("reply", "coming")}
             >
               <span className="admin-reply-big">
@@ -719,24 +720,29 @@ function DeskWidgets({
                 ) : null}
                 {comingAges.kids > 0 ? <span><b>{comingAges.kids}</b> {comingAges.kids === 1 ? "niño" : "niños"}</span> : null}
                 {comingAges.babies > 0 ? <span><b>{comingAges.babies}</b> {comingAges.babies === 1 ? "bebé" : "bebés"}</span> : null}
+                {headsOf(promisedCount) > 0 ? (
+                  <span
+                    className="admin-reply-promised"
+                    title={`${formatHeads(promisedCount)} confirmaron por mensaje y ya cuentan como vienen (${formatAgeHeads(promisedAges)}). Falta su RSVP.`}
+                  >
+                    <StatusIcon kind="chat" /> <b>{formatHeads(promisedCount)}</b> por mensaje
+                  </span>
+                ) : null}
               </span>
             </button>
             <div className="admin-reply-others">
-              {replies
-                .slice(1)
-                .filter((part) => part.id !== "promised" || headsOf(part.count) > 0 || facets.reply.includes("promised"))
-                .map((part) => (
+              {replies.slice(1).map((part) => (
                 <button
                   key={part.id}
                   type="button"
                   className={`admin-reply-count is-${part.id}${facets.reply.includes(part.id) ? " is-on" : ""}`}
                   style={{ color: part.id === "waiting" ? "#8b8b94" : REPLY_COLORS[part.id] }}
                   aria-pressed={facets.reply.includes(part.id)}
-                  title={part.id === "promised" ? `${part.label}: faltan por responder el RSVP` : part.label}
+                  title={part.label}
                   aria-label={`${part.label}: ${formatHeads(part.count)}. Filtrar la lista`}
                   onClick={() => onToggle("reply", part.id)}
                 >
-                  <StatusIcon kind={part.id === "waiting" ? "clock" : part.id === "promised" ? "chat" : "x"} />
+                  <StatusIcon kind={part.id === "waiting" ? "clock" : "x"} />
                   <Heads count={part.count} />
                 </button>
               ))}
@@ -1432,7 +1438,7 @@ function HouseholdRows({
                 <>
                   <td className="admin-span is-reply admin-reply-cell" rowSpan={span}>
                     <span
-                      className={`admin-reply-icon is-${replyFacet(row)}`}
+                      className={`admin-reply-icon is-${row.promised ? "promised" : row.reply}`}
                       style={{ color: row.promised ? REPLY_COLORS.promised : row.reply === "waiting" ? "#8b8b94" : REPLY_COLORS[row.reply] }}
                       role="img"
                       aria-label={replyLabelOf(row)}
