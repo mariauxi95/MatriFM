@@ -17,10 +17,13 @@ import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 // Rooms at Bohemia Beach. Capacity is counted in people, never in invitations.
 type Room = { id: string; name: string; capacity: number; group: "hut" | "dorm" };
 
+// Only the label changes for these two; the ids saved in the database stay the same.
+const MINI_HUTS = new Set([9, 11]);
+
 const ROOMS: Room[] = [
   ...Array.from({ length: 12 }, (_, index) => ({
     id: `hut-${index + 1}`,
-    name: `Beach Hut ${index + 1}`,
+    name: `Beach Hut ${index + 1}${MINI_HUTS.has(index + 1) ? " (mini)" : ""}`,
     capacity: 2,
     group: "hut" as const,
   })),
