@@ -94,6 +94,7 @@ export function AdminReply({
   onDirtyChange,
   onClear,
   onDecline,
+  onToggleMessage,
 }: {
   row: DeskHousehold;
   busy: boolean;
@@ -101,6 +102,7 @@ export function AdminReply({
   onDirtyChange: (dirty: boolean) => void;
   onClear: () => Promise<void>;
   onDecline: () => Promise<void>;
+  onToggleMessage: (confirmed: boolean) => Promise<void>;
 }) {
   const [status, setStatus] = useState<ReplyStatus>(() => statusOf(row));
   const [people, setPeople] = useState<RsvpPerson[]>(() => peopleOf(row));
@@ -195,7 +197,23 @@ export function AdminReply({
         </div>
       </div>
 
-      {status === "waiting" ? <p className="admin-muted">Todavía no hay respuesta. Elige si vienen o no para registrarla.</p> : null}
+      {status === "waiting" ? (
+        <>
+          <p className="admin-muted">Todavía no hay respuesta. Elige si vienen o no para registrarla.</p>
+          {!row.rsvp ? (
+            <button
+              type="button"
+              className={`admin-btn admin-btn-ghost admin-promised-toggle${row.promised ? " is-on" : ""}`}
+              aria-pressed={row.promised}
+              disabled={busy}
+              title="Para contarlos mientras no llenan el RSVP. Se guarda al instante y no cambia lo que ven ellos."
+              onClick={() => void onToggleMessage(!row.promised)}
+            >
+              {row.promised ? "✓ Confirmó por mensaje · falta el RSVP" : "Marcar: confirmó por mensaje"}
+            </button>
+          ) : null}
+        </>
+      ) : null}
 
       {status === "coming" ? (
         <>

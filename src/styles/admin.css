@@ -3403,3 +3403,38 @@ span.admin-sticker {
 .admin-pay-remove {
   color: #b91c1c;
 }
+
+
+/* Said yes by message, RSVP still missing */
+.admin-tags i.is-promised {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 5px;
+  background: #e0f2fe;
+  color: #0e7490;
+}
+
+.admin-tags i.is-promised svg {
+  width: 12px;
+  height: 12px;
+}
+
+.admin-hh-promised {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  color: #0891b2;
+  font-style: normal;
+  vertical-align: middle;
+}
+
+.admin-promised-toggle {
+  justify-self: start;
+}
+
+.admin-promised-toggle.is-on {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0e7490;
+  font-weight: 600;
+}

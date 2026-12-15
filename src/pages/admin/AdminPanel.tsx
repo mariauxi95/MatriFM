@@ -9,6 +9,7 @@ import {
   adminMoveMember,
   adminRemoveMember,
   adminSaveRsvp,
+  adminSetMessageConfirmed,
   adminClearRsvp,
   adminSetMemberPhone,
   adminSetPrimary,
@@ -485,6 +486,7 @@ export function AdminPanel({
           api={replyApi}
           onDirtyChange={onReplyDirty}
           onClear={() => run(() => adminClearRsvp(row.household.id))}
+          onToggleMessage={(confirmed) => run(() => adminSetMessageConfirmed(row.household.id, confirmed))}
           onDecline={() =>
             // Only the answer changes: whatever they chose before stays on the reply.
             run(() =>
