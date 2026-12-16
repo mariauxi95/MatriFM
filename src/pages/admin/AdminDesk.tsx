@@ -3,7 +3,17 @@ import type React from "react";
 import { Link } from "react-router-dom";
 import { hotels } from "../../data/hotels";
 import type { ActivitySignup, AdminHousehold, AdminRsvp, AdminTourReservation } from "../../lib/sheets";
-import { adminLogReminder, adminSaveSettings, adminSetInviteSent, adminSetLodging, adminUpdateHousehold } from "../../lib/sheets";
+import {
+  adminClearRsvp,
+  adminLogReminder,
+  adminSaveRsvp,
+  adminSaveSettings,
+  adminSetInviteSent,
+  adminSetLodging,
+  adminSetMessageConfirmed,
+  adminUpdateHousehold,
+} from "../../lib/sheets";
+import { peopleFromMembers } from "../../components/rsvp/model";
 import type { Contribution, PaymentSettings } from "../../types";
 import { AdminGifts } from "./AdminGifts";
 import { AdminPanel, CreateHousehold } from "./AdminPanel";
@@ -36,6 +46,10 @@ import {
   sortName,
   planLabel,
   PROMISED_LABEL,
+  REPLY_CHOICES,
+  replyChoiceAllowed,
+  replyChoiceOf,
+  type ReplyChoice,
   statState,
   replyLabelOf,
   reminderWhen,
@@ -115,6 +129,9 @@ export function AdminDesk({
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [lodgingOverride, setLodgingOverride] = useState<Record<string, string>>({});
   const [lodgingId, setLodgingId] = useState<string | null>(null);
+  const [replyId, setReplyId] = useState<string | null>(null);
+  const [replyOverride, setReplyOverride] = useState<Record<string, ReplyChoice>>({});
+  const [replyError, setReplyError] = useState("");
   const [nameOverride, setNameOverride] = useState<Record<string, string>>({});
   const [namingId, setNamingId] = useState<string | null>(null);
   const [hideDeclined, setHideDeclined] = useState(false);
@@ -144,6 +161,7 @@ export function AdminDesk({
     setSentOverride({});
     setLodgingOverride({});
     setNameOverride({});
+    setReplyOverride({});
   }, [households]);
 
   function inviteSent(household: AdminHousehold) {
@@ -188,6 +206,53 @@ export function AdminDesk({
       });
     } finally {
       setLodgingId(null);
+    }
+  }
+
+  // Changing the answer from the list. Nothing is ever deleted here, see replyChoiceAllowed.
+  async function chooseReply(row: (typeof desk)[number], next: ReplyChoice) {
+    const id = row.household.id;
+    if (next === replyChoiceOf(row) || !replyChoiceAllowed(row)[next]) return;
+    setReplyId(id);
+    setReplyError("");
+    setReplyOverride((current) => ({ ...current, [id]: next }));
+    try {
+      const rsvp = row.rsvp;
+      if (next === "coming" && rsvp) {
+        const people = rsvp.people.length ? rsvp.people : peopleFromMembers(row.household.members);
+        if (people.length === 0) throw new Error("No hay nombres para registrar.");
+        await adminSaveRsvp({
+          householdId: id,
+          status: "coming",
+          people,
+          children: rsvp.children,
+          danceSong: rsvp.danceSong,
+          message: rsvp.message,
+        });
+      } else if (next === "declined") {
+        await adminSaveRsvp({
+          householdId: id,
+          status: "declined",
+          people: rsvp?.people ?? [],
+          children: rsvp?.children ?? [],
+          danceSong: rsvp?.danceSong ?? "",
+          message: rsvp?.message ?? "",
+        });
+        if (row.household.messageConfirmedAt) await adminSetMessageConfirmed(id, false);
+      } else {
+        if (rsvp) await adminClearRsvp(id);
+        await adminSetMessageConfirmed(id, next === "promised");
+      }
+      await onReload();
+    } catch (cause) {
+      setReplyOverride((current) => {
+        const copy = { ...current };
+        delete copy[id];
+        return copy;
+      });
+      setReplyError(cause instanceof Error ? cause.message : "No se pudo cambiar la respuesta.");
+    } finally {
+      setReplyId(null);
     }
   }
 
@@ -562,6 +627,9 @@ export function AdminDesk({
                   lodging={lodgingValue(row.household)}
                   lodgingBusy={lodgingId === row.household.id}
                   onLodging={(lodging) => void chooseLodging(row.household, lodging)}
+                  replyValue={replyOverride[row.household.id] ?? replyChoiceOf(row)}
+                  replyBusy={replyId === row.household.id}
+                  onReply={(choice) => void chooseReply(row, choice)}
                   name={householdName(row.household)}
                   nameBusy={namingId === row.household.id}
                   onRename={(displayName) => renameHousehold(row.household, displayName)}
@@ -573,6 +641,7 @@ export function AdminDesk({
                 />
               ))}
             </table>
+            {replyError ? <p className="admin-error" role="alert">{replyError}</p> : null}
             {visible.length === 0 ? <p className="admin-muted">Nada coincide con esta búsqueda.</p> : null}
           </div>
           {creating ? (
@@ -765,6 +834,13 @@ function DeskWidgets({
     </section>
   );
 }
+
+const REPLY_PILLS: Record<ReplyChoice, { bg: string; ink: string }> = {
+  coming: { bg: "#dcfce7", ink: "#166534" },
+  promised: { bg: "#e0f2fe", ink: "#0e7490" },
+  waiting: { bg: "#f4f4f5", ink: "#71717a" },
+  declined: { bg: "#ffe4e6", ink: "#be123c" },
+};
 
 const REPLY_COLORS: Record<string, string> = {
   coming: "#16a34a",
@@ -1295,6 +1371,9 @@ function HouseholdRows({
   lodging,
   lodgingBusy,
   onLodging,
+  replyValue,
+  replyBusy,
+  onReply,
   name,
   nameBusy,
   onRename,
@@ -1311,6 +1390,9 @@ function HouseholdRows({
   lodging: string;
   lodgingBusy: boolean;
   onLodging: (lodging: string) => void;
+  replyValue: ReplyChoice;
+  replyBusy: boolean;
+  onReply: (choice: ReplyChoice) => void;
   name: string;
   nameBusy: boolean;
   onRename: (displayName: string) => Promise<void>;
@@ -1437,15 +1519,49 @@ function HouseholdRows({
               {index === 0 ? (
                 <>
                   <td className="admin-span is-reply admin-reply-cell" rowSpan={span}>
-                    <span
-                      className={`admin-reply-icon is-${row.promised ? "promised" : row.reply}`}
-                      style={{ color: row.promised ? REPLY_COLORS.promised : row.reply === "waiting" ? "#8b8b94" : REPLY_COLORS[row.reply] }}
-                      role="img"
-                      aria-label={replyLabelOf(row)}
-                      title={replyLabelOf(row)}
-                    >
-                      <StatusIcon kind={row.reply === "coming" ? "check" : row.promised ? "chat" : row.reply === "waiting" ? "clock" : "x"} />
-                    </span>
+                    {readOnly ? (
+                      <span
+                        className={`admin-reply-icon is-${row.promised ? "promised" : row.reply}`}
+                        style={{ color: row.promised ? REPLY_COLORS.promised : row.reply === "waiting" ? "#8b8b94" : REPLY_COLORS[row.reply] }}
+                        role="img"
+                        aria-label={replyLabelOf(row)}
+                        title={replyLabelOf(row)}
+                      >
+                        <StatusIcon kind={row.reply === "coming" ? "check" : row.promised ? "chat" : row.reply === "waiting" ? "clock" : "x"} />
+                      </span>
+                    ) : (
+                      <span
+                        className="admin-hotel-fit admin-reply-fit"
+                        style={
+                          {
+                            "--pill-bg": REPLY_PILLS[replyValue].bg,
+                            "--pill-ink": REPLY_PILLS[replyValue].ink,
+                          } as React.CSSProperties
+                        }
+                        title={row.rsvp ? undefined : "«Vienen» se marca cuando llenan el RSVP. Mientras tanto usa «Confirmó por mensaje»."}
+                      >
+                        <span aria-hidden="true">{PROMISED_LABEL}</span>
+                        <select
+                          className="admin-hotel admin-reply-select"
+                          aria-label={`Respuesta de ${household.displayName}`}
+                          value={replyValue}
+                          disabled={replyBusy}
+                          onChange={(event) => onReply(event.target.value as ReplyChoice)}
+                        >
+                          {REPLY_CHOICES.map((choice) => (
+                            <option key={choice.id} value={choice.id} disabled={choice.id !== replyValue && !replyChoiceAllowed(row)[choice.id]}>
+                              {choice.label}
+                            </option>
+                          ))}
+                        </select>
+                        <span className="admin-reply-fit-icon" aria-hidden="true">
+                          <StatusIcon kind={replyValue === "coming" ? "check" : replyValue === "promised" ? "chat" : replyValue === "waiting" ? "clock" : "x"} />
+                        </span>
+                        <svg className="admin-hotel-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
+                          <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </span>
+                    )}
                   </td>
                   <td className="admin-span is-reply" rowSpan={span}>
                     {plan}

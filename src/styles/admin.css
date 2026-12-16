@@ -3450,3 +3450,29 @@ span.admin-sticker {
   width: 12px;
   height: 12px;
 }
+
+/* Respuesta: the same pill as the hotel, with the status icon on its left */
+.admin-reply-fit > span:first-child {
+  padding: 0 28px 0 30px;
+}
+
+.admin-household .admin-hotel-fit .admin-reply-select {
+  padding-left: 30px;
+}
+
+.admin-hotel-fit > .admin-reply-fit-icon {
+  visibility: visible;
+  padding: 0;
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: center;
+  margin-left: 11px;
+  display: inline-flex;
+  color: var(--pill-ink, #71717a);
+  pointer-events: none;
+}
+
+.admin-reply-fit-icon svg {
+  width: 13px;
+  height: 13px;
+}
