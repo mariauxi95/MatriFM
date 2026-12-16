@@ -3450,3 +3450,39 @@ span.admin-sticker {
   width: 12px;
   height: 12px;
 }
+
+/* Respuesta: a small pill with just the status icon and the arrow. The words only show in the
+   open list, and the current one is in the tooltip. */
+.admin-reply-fit > span:first-child {
+  padding: 0 30px 0 32px;
+}
+
+.admin-household .admin-hotel-fit .admin-reply-select {
+  padding: 0 30px 0 32px;
+  color: transparent;
+  /* Do not let the longest option set the width of the closed pill. */
+  width: 0;
+  min-width: 100%;
+}
+
+.admin-reply-select option {
+  color: var(--ad-ink, #18181b);
+  background: #fff;
+}
+
+.admin-hotel-fit > .admin-reply-fit-icon {
+  visibility: visible;
+  padding: 0;
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: center;
+  margin-left: 11px;
+  display: inline-flex;
+  color: var(--pill-ink, #71717a);
+  pointer-events: none;
+}
+
+.admin-reply-fit-icon svg {
+  width: 13px;
+  height: 13px;
+}

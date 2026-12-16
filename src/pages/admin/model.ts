@@ -380,6 +380,30 @@ export function replyLabelOf(row: DeskHousehold) {
 
 export const PROMISED_LABEL = "Confirmó por mensaje";
 
+// The Respuesta dropdown in the guest list. Four answers, but only the changes that cannot lose
+// anything are offered: with no reply yet you can mark "por mensaje" or "No vienen" (the real
+// "Vienen" is the guest's own RSVP); a reply flips between Vienen and No vienen and keeps its
+// details; going back to "no reply" would delete a reply, which stays in the drawer.
+export type ReplyChoice = "coming" | "promised" | "waiting" | "declined";
+
+export const REPLY_CHOICES: { id: ReplyChoice; label: string }[] = [
+  { id: "coming", label: "Vienen" },
+  { id: "promised", label: PROMISED_LABEL },
+  { id: "waiting", label: "Sin respuesta" },
+  { id: "declined", label: "No vienen" },
+];
+
+export function replyChoiceOf(row: DeskHousehold): ReplyChoice {
+  return row.promised ? "promised" : row.reply;
+}
+
+export function replyChoiceAllowed(row: DeskHousehold): Record<ReplyChoice, boolean> {
+  if (!row.rsvp) return { coming: false, promised: true, waiting: true, declined: true };
+  if (row.rsvp.attending) return { coming: true, promised: false, waiting: false, declined: true };
+  const hasDetails = row.rsvp.people.length > 0 || row.rsvp.children.length > 0;
+  return { coming: true, promised: !hasDetails, waiting: !hasDetails, declined: true };
+}
+
 export function replyLabel(reply: ReplyState) {
   if (reply === "coming") return "Viene";
   if (reply === "declined") return "No viene";
