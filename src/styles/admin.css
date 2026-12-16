@@ -3451,38 +3451,100 @@ span.admin-sticker {
   height: 12px;
 }
 
-/* Respuesta: a small pill with just the status icon and the arrow. The words only show in the
-   open list, and the current one is in the tooltip. */
-.admin-reply-fit > span:first-child {
-  padding: 0 30px 0 32px;
+/* Respuesta: a small pill with the status icon and the arrow; the words are in the menu */
+.admin-reply-menu {
+  display: inline-block;
+  vertical-align: middle;
 }
 
-.admin-household .admin-hotel-fit .admin-reply-select {
-  padding: 0 30px 0 32px;
-  color: transparent;
-  /* Do not let the longest option set the width of the closed pill. */
-  width: 0;
-  min-width: 100%;
-}
-
-.admin-reply-select option {
-  color: var(--ad-ink, #18181b);
-  background: #fff;
-}
-
-.admin-hotel-fit > .admin-reply-fit-icon {
-  visibility: visible;
-  padding: 0;
-  grid-area: 1 / 1;
-  justify-self: start;
-  align-self: center;
-  margin-left: 11px;
+.admin-household .admin-reply-pill {
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill-bg, #f4f4f5);
   color: var(--pill-ink, #71717a);
-  pointer-events: none;
+  cursor: pointer;
 }
 
-.admin-reply-fit-icon svg {
+.admin-household .admin-reply-pill:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.admin-household .admin-reply-pill:focus-visible {
+  outline: 2px solid var(--pill-ink, #71717a);
+  outline-offset: 2px;
+}
+
+.admin-household .admin-reply-pill:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.admin-household .admin-reply-pill svg {
   width: 13px;
   height: 13px;
+}
+
+.admin-household .admin-reply-pill svg:last-child {
+  width: 10px;
+  height: 10px;
+}
+
+.admin-filter-pop.admin-reply-pop {
+  width: 230px;
+}
+
+.admin-reply-pop button {
+  min-height: 40px;
+}
+
+.admin-reply-opt-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--opt-bg);
+  color: var(--opt-ink);
+}
+
+.admin-reply-opt-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.admin-reply-opt-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.admin-reply-opt-text small {
+  color: var(--ad-muted, #71717a);
+  font-size: 11px;
+}
+
+.admin-reply-pop button.is-on {
+  font-weight: 600;
+  color: #18181b;
+}
+
+.admin-reply-opt-check {
+  flex: none;
+  color: #18181b;
+}
+
+.admin-reply-pop button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-reply-pop button:disabled:hover {
+  background: none;
 }

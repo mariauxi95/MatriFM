@@ -1193,6 +1193,138 @@ const FILTER_GROUPS: FilterGroup[] = [
   },
 ];
 
+// The answer in the guest list: a small pill with just the icon and the arrow that opens a menu in
+// the same style as the filters. Options that would lose something are shown greyed out, with why.
+function ReplyMenu({
+  row,
+  value,
+  busy,
+  label,
+  onChange,
+}: {
+  row: ReturnType<typeof buildDesk>[number];
+  value: ReplyChoice;
+  busy: boolean;
+  label: string;
+  onChange: (choice: ReplyChoice) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState({ top: 0, left: 0 });
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const allowed = replyChoiceAllowed(row);
+  const current = REPLY_CHOICES.find((choice) => choice.id === value);
+
+  useEffect(() => {
+    if (!open) return;
+    function close(event: Event) {
+      const target = event.target as Node;
+      if (pop.current?.contains(target) || trigger.current?.contains(target)) return;
+      setOpen(false);
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    }
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open]);
+
+  function toggle() {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = trigger.current?.getBoundingClientRect();
+    if (rect) {
+      const width = 230;
+      const height = 14 + REPLY_CHOICES.length * 44;
+      setPlace({
+        top: rect.bottom + 6 + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : rect.bottom + 6,
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      });
+    }
+    setOpen(true);
+  }
+
+  function why(id: ReplyChoice) {
+    if (allowed[id] || id === value) return "";
+    return id === "coming" ? "Cuando llenen el RSVP" : "Se borra desde el panel";
+  }
+
+  const kind = (id: ReplyChoice) => (id === "coming" ? "check" : id === "promised" ? "chat" : id === "waiting" ? "clock" : "x");
+  return (
+    <span
+      className="admin-reply-menu"
+      style={{ "--pill-bg": REPLY_PILLS[value].bg, "--pill-ink": REPLY_PILLS[value].ink } as React.CSSProperties}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        className="admin-reply-pill"
+        aria-label={`${label}: ${current?.label ?? ""}`}
+        title={current?.label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={busy}
+        onClick={toggle}
+      >
+        <StatusIcon kind={kind(value)} />
+        <svg viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open ? (
+        <div ref={pop} className="admin-filter-pop admin-reply-pop" role="listbox" aria-label={label} style={{ top: place.top, left: place.left }}>
+          {REPLY_CHOICES.map((choice) => {
+            const hint = why(choice.id);
+            const off = choice.id !== value && !allowed[choice.id];
+            return (
+              <button
+                key={choice.id}
+                type="button"
+                role="option"
+                aria-selected={choice.id === value}
+                aria-disabled={off}
+                disabled={off}
+                className={choice.id === value ? "is-on" : ""}
+                style={{ "--opt-ink": REPLY_PILLS[choice.id].ink, "--opt-bg": REPLY_PILLS[choice.id].bg } as React.CSSProperties}
+                onClick={() => {
+                  setOpen(false);
+                  if (choice.id !== value) onChange(choice.id);
+                }}
+              >
+                <i className="admin-reply-opt-icon" aria-hidden="true">
+                  <StatusIcon kind={kind(choice.id)} />
+                </i>
+                <span className="admin-reply-opt-text">
+                  <span className="admin-pop-label">{choice.label}</span>
+                  {hint ? <small>{hint}</small> : null}
+                </span>
+                {choice.id === value ? (
+                  <svg className="admin-reply-opt-check" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 8.5 6.5 12 13 4.5" />
+                  </svg>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
 // One filter: a button that opens a checklist. Several ticks mean "any of these".
 function FilterMenu({
   group,
@@ -1530,37 +1662,13 @@ function HouseholdRows({
                         <StatusIcon kind={row.reply === "coming" ? "check" : row.promised ? "chat" : row.reply === "waiting" ? "clock" : "x"} />
                       </span>
                     ) : (
-                      <span
-                        className="admin-hotel-fit admin-reply-fit"
-                        style={
-                          {
-                            "--pill-bg": REPLY_PILLS[replyValue].bg,
-                            "--pill-ink": REPLY_PILLS[replyValue].ink,
-                          } as React.CSSProperties
-                        }
-                        title={`${REPLY_CHOICES.find((choice) => choice.id === replyValue)?.label ?? ""}${row.rsvp ? "" : ". «Vienen» se marca cuando llenan el RSVP; mientras tanto usa «Confirmó por mensaje»."}`}
-                      >
-                        <span aria-hidden="true" />
-                        <select
-                          className="admin-hotel admin-reply-select"
-                          aria-label={`Respuesta de ${household.displayName}`}
-                          value={replyValue}
-                          disabled={replyBusy}
-                          onChange={(event) => onReply(event.target.value as ReplyChoice)}
-                        >
-                          {REPLY_CHOICES.map((choice) => (
-                            <option key={choice.id} value={choice.id} disabled={choice.id !== replyValue && !replyChoiceAllowed(row)[choice.id]}>
-                              {choice.label}
-                            </option>
-                          ))}
-                        </select>
-                        <span className="admin-reply-fit-icon" aria-hidden="true">
-                          <StatusIcon kind={replyValue === "coming" ? "check" : replyValue === "promised" ? "chat" : replyValue === "waiting" ? "clock" : "x"} />
-                        </span>
-                        <svg className="admin-hotel-caret" viewBox="0 0 12 12" width="10" height="10" fill="none" aria-hidden="true">
-                          <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </span>
+                      <ReplyMenu
+                        row={row}
+                        value={replyValue}
+                        busy={replyBusy}
+                        label={`Respuesta de ${household.displayName}`}
+                        onChange={onReply}
+                      />
                     )}
                   </td>
                   <td className="admin-span is-reply" rowSpan={span}>
