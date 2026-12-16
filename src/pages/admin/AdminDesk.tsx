@@ -1538,9 +1538,9 @@ function HouseholdRows({
                             "--pill-ink": REPLY_PILLS[replyValue].ink,
                           } as React.CSSProperties
                         }
-                        title={row.rsvp ? undefined : "«Vienen» se marca cuando llenan el RSVP. Mientras tanto usa «Confirmó por mensaje»."}
+                        title={`${REPLY_CHOICES.find((choice) => choice.id === replyValue)?.label ?? ""}${row.rsvp ? "" : ". «Vienen» se marca cuando llenan el RSVP; mientras tanto usa «Confirmó por mensaje»."}`}
                       >
-                        <span aria-hidden="true">{PROMISED_LABEL}</span>
+                        <span aria-hidden="true" />
                         <select
                           className="admin-hotel admin-reply-select"
                           aria-label={`Respuesta de ${household.displayName}`}
