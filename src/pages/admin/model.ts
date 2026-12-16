@@ -23,6 +23,8 @@ export type DeskHousehold = {
   activities: ActivitySignup[];
   missingEmail: boolean;
   reply: ReplyState;
+  /** Said yes by message, no RSVP yet. Only while there is no reply: a real reply always wins. */
+  promised: boolean;
   paymentPending: boolean;
 };
 
@@ -103,6 +105,7 @@ export function buildDesk(
         activities,
         missingEmail,
         reply,
+        promised: reply === "waiting" && Boolean(household.messageConfirmedAt),
         paymentPending,
       };
     })
@@ -142,10 +145,10 @@ export function formatHeads(count: Headcount) {
 
 export type AgeHeads = { adults: number; teens: number; kids: number; babies: number };
 
-export function ageHeadcount(rows: DeskHousehold[], reply: ReplyState): AgeHeads {
+export function ageHeadcount(rows: DeskHousehold[], include: (row: DeskHousehold) => boolean): AgeHeads {
   const count: AgeHeads = { adults: 0, teens: 0, kids: 0, babies: 0 };
   for (const row of rows) {
-    if (row.reply !== reply) continue;
+    if (!include(row)) continue;
     for (const member of row.household.members) {
       if (member.ageGroup === "baby") count.babies += 1;
       else if (member.ageGroup === "kid") count.kids += 1;
@@ -182,11 +185,18 @@ export function facetCount(facets: Facets) {
   return Object.values(facets).reduce((sum, values) => sum + values.length, 0);
 }
 
+// How an invitation counts in the cards, the donuts and the "Vienen" / "Sin respuesta" filters:
+// someone who confirmed by message counts as coming even before the RSVP is in. "Confirmó por
+// mensaje" is a separate filter that picks out just those invitations.
+export function statState(row: DeskHousehold): ReplyState {
+  return row.promised ? "coming" : row.reply;
+}
+
 export function matchesFacets(row: DeskHousehold, facets: Facets, ctx: { inviteSent: boolean; lodging: string }) {
   const any = (id: FacetId, test: (value: string) => boolean) => facets[id].length === 0 || facets[id].some(test);
   return (
     any("invite", (value) => (value === "sent") === ctx.inviteSent) &&
-    any("reply", (value) => value === row.reply) &&
+    any("reply", (value) => (value === "promised" ? row.promised : statState(row) === value)) &&
     any("side", (value) => (row.household.side ?? "none") === value) &&
     any("kind", (value) => (row.household.kind ?? "none") === value) &&
     any("kids", (value) => row.reply === "coming" && ((row.rsvp?.children.length ?? 0) > 0) === (value === "yes")) &&
@@ -364,6 +374,12 @@ export function childrenLabel(children: RsvpChild[]) {
     .join("; ");
 }
 
+export function replyLabelOf(row: DeskHousehold) {
+  return row.promised ? PROMISED_LABEL : replyLabel(row.reply);
+}
+
+export const PROMISED_LABEL = "Confirmó por mensaje";
+
 export function replyLabel(reply: ReplyState) {
   if (reply === "coming") return "Viene";
   if (reply === "declined") return "No viene";
@@ -517,7 +533,7 @@ export function guestExportRow(input: {
       ? `${row.household.lastReminderAt.slice(0, 10)}${row.household.lastReminderBy ? ` · ${row.household.lastReminderBy}` : ""}`
       : "",
     hotel,
-    replyLabel(row.reply),
+    replyLabelOf(row),
     row.rsvp?.attending ? planLabel(row.rsvp.people) : "—",
     row.rsvp?.attending ? busLabel(row.rsvp.people) : "—",
     personFood(person),

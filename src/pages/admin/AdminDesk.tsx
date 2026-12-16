@@ -35,7 +35,9 @@ import {
   personFood,
   sortName,
   planLabel,
-  replyLabel,
+  PROMISED_LABEL,
+  statState,
+  replyLabelOf,
   reminderWhen,
   rsvpPersonFor,
   TOUR_COLUMNS,
@@ -641,7 +643,9 @@ function DeskWidgets({
   const forReply = matching;
   const forSide = matching;
   const forKind = matching;
-  const comingAges = ageHeadcount(forReply, "coming");
+  const comingAges = ageHeadcount(forReply, (row) => statState(row) === "coming");
+  const promisedCount = memberHeadcount(forReply, (row) => row.promised);
+  const promisedAges = ageHeadcount(forReply, (row) => row.promised);
   const replies = (
     [
       ["coming", "Vienen"],
@@ -651,7 +655,7 @@ function DeskWidgets({
   ).map(([id, label]) => ({
     id,
     label,
-    count: memberHeadcount(forReply, (row) => row.reply === id),
+    count: memberHeadcount(forReply, (row) => statState(row) === id),
   }));
   // For each person-grouping: who is coming and who has not answered. People who declined drop
   // out, so the donut shrinks with every cancellation until it is the exact guest count.
@@ -663,8 +667,8 @@ function DeskWidgets({
   ): DonutRow => ({
     id,
     label,
-    coming: memberHeadcount(rows, (row) => test(row) && row.reply === "coming"),
-    waiting: memberHeadcount(rows, (row) => test(row) && row.reply === "waiting"),
+    coming: memberHeadcount(rows, (row) => test(row) && statState(row) === "coming"),
+    waiting: memberHeadcount(rows, (row) => test(row) && statState(row) === "waiting"),
   });
   const sides: DonutRow[] = [
     rowOf(forSide, (row) => row.household.side === "fer", "fer", "Fer"),
@@ -702,7 +706,7 @@ function DeskWidgets({
               type="button"
               className={`admin-reply-main${facets.reply.includes("coming") ? " is-on" : ""}`}
               aria-pressed={facets.reply.includes("coming")}
-              aria-label={`Vienen: ${formatHeads(replies[0].count)} (${formatAgeHeads(comingAges)}). Filtrar la lista`}
+              aria-label={`Vienen: ${formatHeads(replies[0].count)} (${formatAgeHeads(comingAges)}${headsOf(promisedCount) > 0 ? `; ${formatHeads(promisedCount)} confirmaron por mensaje` : ""}). Filtrar la lista`}
               onClick={() => onToggle("reply", "coming")}
             >
               <span className="admin-reply-big">
@@ -716,6 +720,14 @@ function DeskWidgets({
                 ) : null}
                 {comingAges.kids > 0 ? <span><b>{comingAges.kids}</b> {comingAges.kids === 1 ? "niño" : "niños"}</span> : null}
                 {comingAges.babies > 0 ? <span><b>{comingAges.babies}</b> {comingAges.babies === 1 ? "bebé" : "bebés"}</span> : null}
+                {headsOf(promisedCount) > 0 ? (
+                  <span
+                    className="admin-reply-promised"
+                    title={`${formatHeads(promisedCount)} confirmaron por mensaje y ya cuentan como vienen (${formatAgeHeads(promisedAges)}). Falta su RSVP.`}
+                  >
+                    <StatusIcon kind="chat" /> <b>{formatHeads(promisedCount)}</b> por mensaje
+                  </span>
+                ) : null}
               </span>
             </button>
             <div className="admin-reply-others">
@@ -756,6 +768,7 @@ function DeskWidgets({
 
 const REPLY_COLORS: Record<string, string> = {
   coming: "#16a34a",
+  promised: "#0891b2",
   waiting: "#d4d4d8",
   declined: "#e11d48",
 };
@@ -905,13 +918,18 @@ function PersonIcon({ kind }: { kind: "groom" | "bride" | "family" | "friends" }
   );
 }
 
-function StatusIcon({ kind }: { kind: "check" | "clock" | "x" | "info" }) {
+function StatusIcon({ kind }: { kind: "check" | "clock" | "x" | "info" | "chat" }) {
   return (
     <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {kind === "check" ? (
         <path d="M3 8.5 6.5 12 13 4.5" />
       ) : kind === "x" ? (
         <path d="M4 4l8 8M12 4l-8 8" />
+      ) : kind === "chat" ? (
+        <>
+          <path d="M2.5 3.5h11v7h-6L4.5 13v-2.5h-2z" />
+          <path d="M5.8 7l1.6 1.6L10.4 5.6" />
+        </>
       ) : kind === "info" ? (
         <>
           <circle cx="8" cy="8" r="6.2" />
@@ -1065,6 +1083,7 @@ const FILTER_GROUPS: FilterGroup[] = [
     label: "Respuesta",
     options: [
       { value: "coming", label: "Vienen" },
+      { value: "promised", label: PROMISED_LABEL },
       { value: "waiting", label: "Sin respuesta" },
       { value: "declined", label: "No vienen" },
     ],
@@ -1322,7 +1341,7 @@ function HouseholdRows({
                     ) : (
                       <NameSticker name={name} busy={nameBusy} onRename={onRename} />
                     )}
-                    <GuestTags side={household.side} kind={household.kind} />
+                    <GuestTags side={household.side} kind={household.kind} promised={row.promised} />
                   </span>
                 ) : null}
                 <button type="button" onClick={onSelect}>
@@ -1419,13 +1438,13 @@ function HouseholdRows({
                 <>
                   <td className="admin-span is-reply admin-reply-cell" rowSpan={span}>
                     <span
-                      className={`admin-reply-icon is-${row.reply}`}
-                      style={{ color: row.reply === "waiting" ? "#8b8b94" : REPLY_COLORS[row.reply] }}
+                      className={`admin-reply-icon is-${row.promised ? "promised" : row.reply}`}
+                      style={{ color: row.promised ? REPLY_COLORS.promised : row.reply === "waiting" ? "#8b8b94" : REPLY_COLORS[row.reply] }}
                       role="img"
-                      aria-label={replyLabel(row.reply)}
-                      title={replyLabel(row.reply)}
+                      aria-label={replyLabelOf(row)}
+                      title={replyLabelOf(row)}
                     >
-                      <StatusIcon kind={row.reply === "coming" ? "check" : row.reply === "waiting" ? "clock" : "x"} />
+                      <StatusIcon kind={row.reply === "coming" ? "check" : row.promised ? "chat" : row.reply === "waiting" ? "clock" : "x"} />
                     </span>
                   </td>
                   <td className="admin-span is-reply" rowSpan={span}>
@@ -1703,10 +1722,23 @@ function NameSticker({
   );
 }
 
-function GuestTags({ side, kind }: { side: "maru" | "fer" | null; kind: "familia" | "amigos" | null }) {
-  if (!side && !kind) return null;
+function GuestTags({
+  side,
+  kind,
+  promised = false,
+}: {
+  side: "maru" | "fer" | null;
+  kind: "familia" | "amigos" | null;
+  promised?: boolean;
+}) {
+  if (!side && !kind && !promised) return null;
   return (
     <span className="admin-tags">
+      {promised ? (
+        <i className="is-promised" role="img" aria-label={PROMISED_LABEL} title={`${PROMISED_LABEL}. Falta el RSVP.`}>
+          <StatusIcon kind="chat" />
+        </i>
+      ) : null}
       {side ? <i className={`is-${side}`}>{side === "maru" ? "Maru" : "Fer"}</i> : null}
       {kind ? <i className={`is-${kind}`}>{kind === "familia" ? "Familia" : "Amigos"}</i> : null}
     </span>

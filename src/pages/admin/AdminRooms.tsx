@@ -17,10 +17,13 @@ import { ageLabel, deskGuests, type DeskHousehold } from "./model";
 // Rooms at Bohemia Beach. Capacity is counted in people, never in invitations.
 type Room = { id: string; name: string; capacity: number; group: "hut" | "dorm" };
 
+// Only the label changes for these two; the ids saved in the database stay the same.
+const MINI_HUTS = new Set([9, 11]);
+
 const ROOMS: Room[] = [
   ...Array.from({ length: 12 }, (_, index) => ({
     id: `hut-${index + 1}`,
-    name: `Beach Hut ${index + 1}`,
+    name: `Beach Hut ${index + 1}${MINI_HUTS.has(index + 1) ? " (mini)" : ""}`,
     capacity: 2,
     group: "hut" as const,
   })),
@@ -42,6 +45,8 @@ type Stay = {
   names: { name: string; age: string | null }[];
   side: string | null;
   waiting: boolean;
+  /** Said yes by message, RSVP still missing. */
+  promised: boolean;
   /** Said yes. */
   coming: boolean;
   /** Said no. Takes no place, but stays on the plan until someone frees the room. */
@@ -129,6 +134,7 @@ export function AdminRooms({
             })),
             side: row.household.side,
             waiting: row.reply === "waiting",
+            promised: row.promised,
             coming: row.reply === "coming",
             declined: row.reply === "declined",
           };
@@ -319,6 +325,14 @@ export function AdminRooms({
         <div className="admin-hh-main">
           <div className="admin-hh-head">
             <span className="admin-hh-name">{stay.name}</span>
+            {stay.promised ? (
+              <i className="admin-hh-promised" role="img" aria-label="Confirmó por mensaje" title="Confirmó por mensaje. Falta el RSVP.">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2.5 3.5h11v7h-6L4.5 13v-2.5h-2z" />
+                  <path d="M5.8 7l1.6 1.6L10.4 5.6" />
+                </svg>
+              </i>
+            ) : null}
             {stay.waiting ? (
               <span className="admin-hh-wait" title="Aún sin respuesta">
                 <ClockGlyph />

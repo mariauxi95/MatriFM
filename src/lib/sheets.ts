@@ -72,6 +72,8 @@ export type AdminHousehold = {
   inviteSentAt: string;
   lastReminderAt: string;
   lastReminderBy: string;
+  /** When we were told, outside the RSVP, that they are coming. Empty if not. */
+  messageConfirmedAt: string;
   members: AdminMember[];
 };
 
@@ -694,6 +696,7 @@ type HouseholdRow = {
   invite_sent_at: string | null;
   last_reminder_at: string | null;
   last_reminder_by: string | null;
+  message_confirmed_at: string | null;
   members: { id: string; full_name: string; email?: string | null; phone: string | null; age_group: string | null; is_primary: boolean | null }[] | null;
 };
 
@@ -703,7 +706,7 @@ function asAge(value: string | null | undefined): AgeGroup {
 }
 
 const HOUSEHOLD_COLUMNS =
-  "id, legacy_code, display_name, guest_limit, has_children, children_limit, side, kind, phone, origin_city, lodging, extend_trip, std_attending, std_sent_at, companion_count, teen_count, child_count, invite_sent_at, last_reminder_at, last_reminder_by";
+  "id, legacy_code, display_name, guest_limit, has_children, children_limit, side, kind, phone, origin_city, lodging, extend_trip, std_attending, std_sent_at, companion_count, teen_count, child_count, invite_sent_at, last_reminder_at, last_reminder_by, message_confirmed_at";
 
 type StaffMemberRow = {
   id: string;
@@ -737,6 +740,7 @@ function mapHousehold(row: HouseholdRow, members: NonNullable<HouseholdRow["memb
     inviteSentAt: row.invite_sent_at ?? "",
     lastReminderAt: row.last_reminder_at ?? "",
     lastReminderBy: row.last_reminder_by ?? "",
+    messageConfirmedAt: row.message_confirmed_at ?? "",
     members: members
       .map((member) => ({
         id: member.id,
@@ -826,6 +830,14 @@ export async function adminSetLodging(householdId: string, lodging: string) {
   const { error } = await supabase.rpc("admin_set_lodging", {
     p_id: householdId,
     p_lodging: lodging,
+  });
+  fail(error);
+}
+
+export async function adminSetMessageConfirmed(householdId: string, confirmed: boolean) {
+  const { error } = await supabase.rpc("admin_set_message_confirmed", {
+    p_id: householdId,
+    p_confirmed: confirmed,
   });
   fail(error);
 }
